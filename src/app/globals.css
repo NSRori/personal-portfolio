@@ -1,0 +1,137 @@
+@import "tailwindcss";
+
+@theme inline {
+  --font-brand: var(--font-roguepunk), ui-sans-serif, system-ui, sans-serif;
+  --font-heading: var(--font-sd-dystopian), ui-sans-serif, system-ui, sans-serif;
+  --font-body: var(--font-neuromax), ui-sans-serif, system-ui, sans-serif;
+}
+
+:root {
+  color-scheme: dark;
+}
+
+html {
+  margin: 0;
+  padding: 0;
+  background-color: #010101;
+  color: #f5f1f2;
+  overflow-x: hidden;
+}
+
+body {
+  margin: 0;
+  padding: 0;
+  background-color: transparent;
+  color: #f5f1f2;
+  overflow-x: hidden;
+}
+
+.avatar-dissolve-mask {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 58%,
+    rgba(0, 0, 0, 0.84) 70%,
+    rgba(0, 0, 0, 0.48) 82%,
+    rgba(0, 0, 0, 0.16) 92%,
+    rgba(0, 0, 0, 0) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 58%,
+    rgba(0, 0, 0, 0.84) 70%,
+    rgba(0, 0, 0, 0.48) 82%,
+    rgba(0, 0, 0, 0.16) 92%,
+    rgba(0, 0, 0, 0) 100%
+  );
+}
+
+/* Zero-mask pure GPU subpixel float (subtle scale + tiny angle force bilinear sub-pixel sampling instead of 1px snapping) */
+@keyframes avatar-breathe {
+  0%,
+  100% {
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1) rotate(0.05deg);
+  }
+  50% {
+    transform: translate3d(0, -10px, 0) scale3d(1.004, 1.004, 1) rotate(-0.05deg);
+  }
+}
+
+.avatar-breathe {
+  transform-origin: 50% 50%;
+  will-change: transform;
+  backface-visibility: hidden;
+  transform-style: preserve-3d;
+  animation: avatar-breathe 5.2s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@keyframes avatar-led-wave {
+  0%,
+  100% {
+    opacity: 0.18;
+  }
+  45% {
+    opacity: 0.98;
+  }
+}
+
+.avatar-led-wave {
+  will-change: opacity;
+  animation: avatar-led-wave 3.2s cubic-bezier(0.42, 0, 0.58, 1) infinite;
+}
+
+.led-zone-upper {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 36%,
+    rgba(0, 0, 0, 0) 64%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 1) 0%,
+    rgba(0, 0, 0, 1) 36%,
+    rgba(0, 0, 0, 0) 64%
+  );
+}
+
+.led-zone-lower {
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 36%,
+    rgba(0, 0, 0, 1) 64%,
+    rgba(0, 0, 0, 1) 100%
+  );
+  mask-image: linear-gradient(
+    to bottom,
+    rgba(0, 0, 0, 0) 36%,
+    rgba(0, 0, 0, 1) 64%,
+    rgba(0, 0, 0, 1) 100%
+  );
+}
+
+@keyframes avatar-eye-breathe {
+  0%,
+  100% {
+    opacity: 0.48;
+    transform: translate3d(-50%, -50%, 0) scale(0.86);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(-50%, -50%, 0) scale(1.24);
+  }
+}
+
+.avatar-eye-breathe {
+  will-change: transform, opacity;
+  animation: avatar-eye-breathe 2.9s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .avatar-breathe,
+  .avatar-led-wave,
+  .avatar-eye-breathe {
+    animation: none;
+  }
+}
