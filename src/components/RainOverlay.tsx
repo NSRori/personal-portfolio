@@ -158,7 +158,7 @@ export function RainOverlay() {
     <canvas
       ref={canvasRef}
       aria-hidden="true"
-      className="pointer-events-none fixed inset-0 z-20 h-dvh w-dvw"
+      className="pointer-events-none fixed inset-0 z-[5] h-dvh w-dvw"
     />
   );
 }
