@@ -16,6 +16,7 @@ import { sanitizeSafeUrl, type ContactBadge } from "@/data/portfolio";
 export interface ContactBadgesProps {
   readonly contacts: readonly ContactBadge[];
   readonly variant: "desktop" | "mobile";
+  readonly onOpenInquiry?: () => void;
 }
 
 const MOBILE_STAGGER_OFFSETS = [
@@ -26,7 +27,7 @@ const MOBILE_STAGGER_OFFSETS = [
 ] as const;
 
 const PILL_CLASS =
-  "group/pill inline-flex items-center gap-3 rounded-full border border-white/25 bg-neutral-950/92 px-5 py-2.5 font-body text-[15px] tracking-[0.08em] text-neutral-100 transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-[#ff0f39] hover:bg-[#ff0f39]/18 hover:text-white hover:shadow-[0_0_20px_rgba(255,15,57,0.36)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:px-6 sm:py-3 sm:text-base lg:px-6 lg:py-3 lg:text-[17px]";
+  "group/pill inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/25 bg-neutral-950/92 px-4 py-2 font-body text-[14px] tracking-[0.06em] text-neutral-100 transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-[#ff0f39] hover:bg-[#ff0f39]/18 hover:text-white hover:shadow-[0_0_20px_rgba(255,15,57,0.36)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:px-5 sm:py-2.5 sm:text-[15px] lg:gap-1.5 lg:px-3 lg:py-2 lg:text-[13.5px] xl:gap-2 xl:px-3.5 xl:py-2 xl:text-[14.5px]";
 
 interface PillEntranceProps {
   readonly index: number;
@@ -69,7 +70,11 @@ interface CopyToastState {
   readonly isError: boolean;
 }
 
-export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
+export function ContactBadges({
+  contacts,
+  variant,
+  onOpenInquiry,
+}: ContactBadgesProps) {
   const shouldReduceMotion = Boolean(useReducedMotion());
   const [copiedId, setCopiedId] = useState<string | null>(null);
   const [toast, setToast] = useState<CopyToastState | null>(null);
@@ -127,7 +132,7 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
 
   const containerClass =
     variant === "desktop"
-      ? "flex flex-wrap items-center gap-3"
+      ? "flex flex-wrap items-center gap-2"
       : "mx-auto flex w-full max-w-sm flex-col gap-3";
 
   return (
@@ -180,6 +185,35 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
               ? (MOBILE_STAGGER_OFFSETS[index % MOBILE_STAGGER_OFFSETS.length] ??
                 "self-start")
               : "";
+
+          if (badge.action === "open-fci") {
+            return (
+              <PillEntrance
+                key={badge.id}
+                index={index}
+                shouldReduceMotion={shouldReduceMotion}
+                className={staggerClass}
+              >
+                <button
+                  type="button"
+                  onClick={() => onOpenInquiry?.()}
+                  className={`${PILL_CLASS} cursor-pointer`}
+                >
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full bg-[#ff0f39] transition-shadow duration-200 group-hover/pill:shadow-[0_0_10px_#ff0f39]"
+                  />
+                  <span>{badge.label}</span>
+                  <span
+                    aria-hidden="true"
+                    className="text-white/60 transition-transform duration-200 group-hover/pill:translate-x-0.5 group-hover/pill:text-white"
+                  >
+                    →
+                  </span>
+                </button>
+              </PillEntrance>
+            );
+          }
 
           if (badge.action === "copy") {
             const isCopied = copiedId === badge.id;

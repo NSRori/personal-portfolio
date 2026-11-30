@@ -3,12 +3,28 @@
 import Image from "next/image";
 import { useEffect, useRef, useSyncExternalStore } from "react";
 import { motion, useReducedMotion } from "motion/react";
+import type {
+  RainDensityLevel,
+  RimGlowLevel,
+} from "@/components/StageLabControls";
 
 const emptySubscribe = () => () => {};
 const LED_OVERLAY_PATH = "/avatar/avatar2-bust-leds-v2.png";
 const MAX_DPR = 1.5;
-const DISSOLVE_PARTICLE_COUNT = 18;
-const COAT_RAIN_COUNT = 15; // Total particles = 33 (<= 35 cap)
+
+function getCountsForDensity(density: RainDensityLevel): {
+  readonly embers: number;
+  readonly rain: number;
+} {
+  switch (density) {
+    case "low":
+      return { embers: 9, rain: 7 };
+    case "medium":
+      return { embers: 16, rain: 13 };
+    case "high":
+      return { embers: 20, rain: 15 }; // Strictly <= 35 total cap
+  }
+}
 
 interface DissolveParticle {
   x: number;
@@ -33,10 +49,11 @@ interface CoatRainStreak {
 function createDissolveParticles(
   width: number,
   height: number,
+  count: number,
 ): DissolveParticle[] {
   const particles: DissolveParticle[] = [];
 
-  for (let i = 0; i < DISSOLVE_PARTICLE_COUNT; i += 1) {
+  for (let i = 0; i < count; i += 1) {
     particles.push({
       x: width * (0.08 + Math.random() * 0.84),
       y: height * (0.34 + Math.random() * 0.64),
@@ -54,10 +71,11 @@ function createDissolveParticles(
 function createCoatForegroundRain(
   width: number,
   height: number,
+  count: number,
 ): CoatRainStreak[] {
   const streaks: CoatRainStreak[] = [];
 
-  for (let i = 0; i < COAT_RAIN_COUNT; i += 1) {
+  for (let i = 0; i < count; i += 1) {
     streaks.push({
       x: width * (0.06 + Math.random() * 0.88),
       y: Math.random() * height,
@@ -76,6 +94,9 @@ export interface AvatarDissolveProps {
   readonly avatarSrc: string;
   readonly avatarAlt: string;
   readonly isDimmed?: boolean;
+  readonly rainDensity?: RainDensityLevel;
+  readonly rimIntensity?: RimGlowLevel;
+  readonly forceReducedMotion?: boolean;
   readonly className?: string;
 }
 
@@ -83,9 +104,13 @@ export function AvatarDissolve({
   avatarSrc,
   avatarAlt,
   isDimmed = false,
+  rainDensity = "medium",
+  rimIntensity = "balanced",
+  forceReducedMotion = false,
   className = "",
 }: AvatarDissolveProps) {
-  const shouldReduceMotion = useReducedMotion();
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const shouldReduceMotion = prefersReducedMotion || forceReducedMotion;
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -94,12 +119,21 @@ export function AvatarDissolve({
   const foregroundZoneRef = useRef<HTMLDivElement>(null);
   const foregroundCanvasRef = useRef<HTMLCanvasElement>(null);
   const isDimmedRef = useRef(isDimmed);
+  const forceReducedRef = useRef(forceReducedMotion);
+  const densityRef = useRef(rainDensity);
   const syncPlaybackRef = useRef<(() => void) | null>(null);
+  const reseedParticlesRef = useRef<(() => void) | null>(null);
 
   useEffect(() => {
     isDimmedRef.current = isDimmed;
+    forceReducedRef.current = forceReducedMotion;
     syncPlaybackRef.current?.();
-  }, [isDimmed]);
+  }, [isDimmed, forceReducedMotion]);
+
+  useEffect(() => {
+    densityRef.current = rainDensity;
+    reseedParticlesRef.current?.();
+  }, [rainDensity]);
 
   useEffect(() => {
     const zone = foregroundZoneRef.current;
@@ -115,9 +149,16 @@ export function AvatarDissolve({
 
     let width = zone.clientWidth || 460;
     let height = zone.clientHeight || 220;
-    let particles = createDissolveParticles(width, height);
-    let coatRain = createCoatForegroundRain(width, height);
+    const initialCounts = getCountsForDensity(densityRef.current);
+    let particles = createDissolveParticles(width, height, initialCounts.embers);
+    let coatRain = createCoatForegroundRain(width, height, initialCounts.rain);
     let animationFrameId = 0;
+
+    const reseedParticles = () => {
+      const counts = getCountsForDensity(densityRef.current);
+      particles = createDissolveParticles(width, height, counts.embers);
+      coatRain = createCoatForegroundRain(width, height, counts.rain);
+    };
 
     const syncSize = () => {
       const rect = zone.getBoundingClientRect();
@@ -130,8 +171,7 @@ export function AvatarDissolve({
       canvas.style.width = `${width}px`;
       canvas.style.height = `${height}px`;
       ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
-      particles = createDissolveParticles(width, height);
-      coatRain = createCoatForegroundRain(width, height);
+      reseedParticles();
     };
 
     const drawFrame = (advance: boolean) => {
@@ -228,7 +268,7 @@ export function AvatarDissolve({
 
     const startOrStopLoop = () => {
       stopLoop();
-      if (reducedMotionQuery.matches) {
+      if (reducedMotionQuery.matches || forceReducedRef.current) {
         drawFrame(false);
         return;
       }
@@ -237,7 +277,12 @@ export function AvatarDissolve({
       }
 
       const tick = () => {
-        if (document.hidden || isDimmedRef.current || reducedMotionQuery.matches) {
+        if (
+          document.hidden ||
+          isDimmedRef.current ||
+          reducedMotionQuery.matches ||
+          forceReducedRef.current
+        ) {
           animationFrameId = 0;
           return;
         }
@@ -248,12 +293,28 @@ export function AvatarDissolve({
     };
 
     syncPlaybackRef.current = startOrStopLoop;
+    reseedParticlesRef.current = () => {
+      reseedParticles();
+      if (
+        reducedMotionQuery.matches ||
+        forceReducedRef.current ||
+        document.hidden ||
+        isDimmedRef.current
+      ) {
+        drawFrame(false);
+      }
+    };
     syncSize();
     drawFrame(false);
 
     const resizeObserver = new ResizeObserver(() => {
       syncSize();
-      if (reducedMotionQuery.matches || document.hidden || isDimmedRef.current) {
+      if (
+        reducedMotionQuery.matches ||
+        forceReducedRef.current ||
+        document.hidden ||
+        isDimmedRef.current
+      ) {
         drawFrame(false);
       }
     });
@@ -265,12 +326,20 @@ export function AvatarDissolve({
 
     return () => {
       syncPlaybackRef.current = null;
+      reseedParticlesRef.current = null;
       stopLoop();
       resizeObserver.disconnect();
       document.removeEventListener("visibilitychange", startOrStopLoop);
       reducedMotionQuery.removeEventListener("change", startOrStopLoop);
     };
   }, []);
+
+  const auraOpacityClass =
+    rimIntensity === "subtle"
+      ? "opacity-45"
+      : rimIntensity === "vivid"
+        ? "opacity-100"
+        : "opacity-75";
 
   const animateState = shouldReduceMotion
     ? { opacity: isDimmed ? 0.22 : 1, scale: 1, x: 0 }
@@ -294,7 +363,7 @@ export function AvatarDissolve({
       {/* Static smooth radial crimson aura behind silhouette (no CSS blur filter pass) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-4 top-0 bottom-10 bg-[radial-gradient(ellipse_62%_56%_at_50%_46%,rgba(255,8,28,0.22)_0%,rgba(143,11,25,0.1)_46%,transparent_76%)]"
+        className={`pointer-events-none absolute inset-x-4 top-0 bottom-10 bg-[radial-gradient(ellipse_62%_56%_at_50%_46%,rgba(255,8,28,0.26)_0%,rgba(143,11,25,0.12)_46%,transparent_76%)] transition-opacity duration-200 ${auraOpacityClass}`}
       />
 
       {/* Stationary CSS mask wrapper isolates bottom fade + GPU pointer parallax from float */}

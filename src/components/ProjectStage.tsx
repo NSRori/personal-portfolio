@@ -6,6 +6,7 @@ import {
   useRef,
   useSyncExternalStore,
   type KeyboardEvent,
+  type ReactNode,
 } from "react";
 import {
   AnimatePresence,
@@ -19,6 +20,7 @@ import {
   EMPTY_PROJECT_FALLBACK,
   clampProjectIndex,
   sanitizeSafeUrl,
+  type FciServiceType,
   type ProjectItem,
   type ProjectStatus,
 } from "@/data/portfolio";
@@ -77,6 +79,7 @@ interface ProjectCardProps {
   readonly shouldReduceMotion: boolean;
   readonly onSelect: (id: string) => void;
   readonly onInspect: (id: string) => void;
+  readonly onOpenInquiry: (service: FciServiceType) => void;
   readonly onDragEnd: (
     event: MouseEvent | TouchEvent | PointerEvent,
     info: PanInfo,
@@ -93,11 +96,13 @@ function ProjectCard({
   shouldReduceMotion,
   onSelect,
   onInspect,
+  onOpenInquiry,
   onDragEnd,
 }: ProjectCardProps) {
   const absOffset = Math.abs(offset);
   const isActive = offset === 0;
   const isVisible = absOffset <= 1;
+  const isCta = project.kind === "cta";
 
   const safeLiveUrl = sanitizeSafeUrl(project.liveUrl);
   const safeRepoUrl = sanitizeSafeUrl(project.repoUrl);
@@ -105,24 +110,36 @@ function ProjectCard({
   const xShift = isDesktop ? offset * 144 : 0;
   const yShift = isDesktop ? 0 : offset * 98;
   const scale = isActive ? 1 : isVisible ? 0.77 : 0.64;
-  const opacity = isActive ? 1 : isVisible ? 0.42 : 0;
+  const opacity = isActive ? 1 : isVisible ? 0.56 : 0;
   const zIndex = isActive ? 30 : isVisible ? 20 - absOffset : 0;
+
+  const badgeText =
+    project.badgeLabel ??
+    (isCta ? project.indexLabel : `Project ${project.indexLabel}`);
+
+  const handleCardActivate = () => {
+    if (isCta) {
+      onSelect(project.id);
+      onOpenInquiry(project.ctaService ?? "Custom Website");
+      return;
+    }
+
+    if (!isActive) {
+      onSelect(project.id);
+    } else {
+      onInspect(project.id);
+    }
+  };
 
   return (
     <motion.article
       layoutId={
-        isActive && !isCaseStudyOpen && !shouldReduceMotion
+        isActive && !isCta && !isCaseStudyOpen && !shouldReduceMotion
           ? getProjectMorphLayoutId(project.id)
           : undefined
       }
       aria-hidden={!isActive}
-      onClick={() => {
-        if (!isActive) {
-          onSelect(project.id);
-        } else {
-          onInspect(project.id);
-        }
-      }}
+      onClick={handleCardActivate}
       drag={
         isActive && !isCaseStudyOpen && total > 1
           ? isDesktop
@@ -148,7 +165,7 @@ function ProjectCard({
           : { type: "spring", stiffness: 280, damping: 28, mass: 0.9 }
       }
       style={{ zIndex }}
-      className={`absolute top-1/2 left-1/2 flex h-[238px] w-[min(92%,340px)] -translate-x-1/2 -translate-y-1/2 flex-col justify-between overflow-hidden rounded-2xl border p-4 select-none sm:w-[390px] lg:h-[244px] lg:w-[376px] lg:p-5 xl:w-[408px] ${
+      className={`absolute top-1/2 left-1/2 flex h-[252px] w-[min(92%,340px)] -translate-x-1/2 -translate-y-1/2 flex-col justify-between overflow-hidden rounded-2xl border p-4 select-none sm:w-[390px] lg:h-[258px] lg:w-[386px] lg:p-5 xl:w-[418px] ${
         isActive
           ? "cursor-pointer border-[#ff0f39]/60 bg-gradient-to-br from-[#190409]/96 via-neutral-950/95 to-neutral-950/96 shadow-[0_18px_46px_rgba(0,0,0,0.85),0_0_24px_rgba(255,15,57,0.16)]"
           : "cursor-pointer border-white/10 bg-neutral-950/92 transition-colors duration-200 hover:border-[#ff0f39]/40"
@@ -164,21 +181,25 @@ function ProjectCard({
 
       <div className="space-y-1.5">
         <div className="flex items-center justify-between gap-2">
-          <span className="font-mono text-[11px] tracking-[0.18em] text-[#ff4d6d] uppercase">
-            Project {project.indexLabel}
+          <span className="font-mono text-[13px] tracking-[0.14em] text-[#ff4d6d] uppercase">
+            {badgeText}
           </span>
           <span
-            className={`shrink-0 rounded-full border px-2.5 py-0.5 font-body text-[11px] tracking-[0.1em] uppercase ${getStatusClasses(project.status)}`}
+            className={`shrink-0 rounded-full border px-2.5 py-0.5 font-mono text-[11.5px] tracking-[0.08em] uppercase ${
+              isCta
+                ? "border-[#ff0f39]/45 bg-[#ff0f39]/14 text-rose-100"
+                : getStatusClasses(project.status)
+            }`}
           >
-            {project.status}
+            {isCta ? "Direct Brief" : project.status}
           </span>
         </div>
 
         <h3
           className={`font-heading line-clamp-1 ${
             isActive
-              ? "text-[1.35rem] font-bold tracking-[0.07em] text-white sm:text-[1.55rem]"
-              : "text-lg font-medium tracking-[0.04em] text-white/65 sm:text-xl"
+              ? "text-[1.4rem] font-bold tracking-[0.07em] text-white sm:text-[1.6rem]"
+              : "text-lg font-medium tracking-[0.04em] text-white/80 sm:text-xl"
           }`}
         >
           {isActive ? (
@@ -193,8 +214,8 @@ function ProjectCard({
         </h3>
 
         <p
-          className={`font-body line-clamp-2 text-[13px] leading-relaxed sm:text-[14px] ${
-            isActive ? "text-neutral-200/95" : "text-neutral-400/70"
+          className={`font-sans line-clamp-2 text-[14.5px] leading-snug sm:text-[15px] ${
+            isActive ? "text-neutral-200" : "text-neutral-300/80"
           }`}
         >
           {project.summary}
@@ -207,7 +228,7 @@ function ProjectCard({
             {project.tags.slice(0, 4).map((tag) => (
               <li
                 key={tag}
-                className="rounded-md border border-white/12 bg-white/[0.04] px-2 py-0.5 font-body text-[11px] tracking-[0.06em] text-neutral-200/90 sm:text-xs"
+                className="rounded-md border border-white/14 bg-white/[0.04] px-2.5 py-0.5 font-mono text-[11.5px] tracking-[0.04em] text-neutral-200 sm:text-[12px]"
               >
                 {tag}
               </li>
@@ -216,16 +237,20 @@ function ProjectCard({
         )}
 
         {isActive && (
-          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 font-body text-[13px]">
+          <div className="flex flex-wrap items-center justify-between gap-2 pt-0.5 font-sans text-[14.5px]">
             <button
               type="button"
               onClick={(event) => {
                 event.stopPropagation();
-                onInspect(project.id);
+                if (isCta) {
+                  onOpenInquiry(project.ctaService ?? "Custom Website");
+                } else {
+                  onInspect(project.id);
+                }
               }}
-              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ff0f39]/55 bg-[#ff0f39]/15 px-3 py-1 text-xs font-medium tracking-[0.08em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/28 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+              className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-[#ff0f39]/60 bg-[#ff0f39]/18 px-3.5 py-1.5 font-mono text-[12.5px] font-medium tracking-[0.08em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/32 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
             >
-              <span>Inspect Case Study</span>
+              <span>{isCta ? "Start Project Brief" : "Inspect Case Study"}</span>
               <span aria-hidden="true">→</span>
             </button>
 
@@ -264,20 +289,25 @@ export interface ProjectStageProps {
   readonly projects: readonly ProjectItem[];
   readonly activeIndex: number;
   readonly isCaseStudyOpen: boolean;
+  readonly forceReducedMotion?: boolean;
   readonly onSelectProject: (id: string) => void;
   readonly onStepProject: (delta: number) => void;
   readonly onInspectProject: (id: string) => void;
+  readonly onOpenInquiry: (service: FciServiceType) => void;
 }
 
 export function ProjectStage({
   projects,
   activeIndex,
   isCaseStudyOpen,
+  forceReducedMotion = false,
   onSelectProject,
   onStepProject,
   onInspectProject,
+  onOpenInquiry,
 }: ProjectStageProps) {
-  const shouldReduceMotion = Boolean(useReducedMotion());
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const shouldReduceMotion = prefersReducedMotion || forceReducedMotion;
   const isDesktop = useSyncExternalStore(
     subscribeDesktop,
     getDesktopSnapshot,
@@ -383,7 +413,7 @@ export function ProjectStage({
       </div>
 
       {/* Coverflow Deck Stage (Horizontal on Desktop, Vertical Stack on Mobile) */}
-      <div className="relative h-[388px] w-full overflow-hidden lg:h-[258px]">
+      <div className="relative h-[402px] w-full overflow-hidden lg:h-[272px]">
         {!isCaseStudyOpen &&
           displayProjects.map((project, index) => (
             <ProjectCard
@@ -397,6 +427,7 @@ export function ProjectStage({
               shouldReduceMotion={shouldReduceMotion}
               onSelect={onSelectProject}
               onInspect={onInspectProject}
+              onOpenInquiry={onOpenInquiry}
               onDragEnd={handleDragEnd}
             />
           ))}
@@ -437,6 +468,8 @@ export interface CaseStudyStageProps {
   readonly project: ProjectItem | null;
   readonly totalProjects: number;
   readonly activeIndex: number;
+  readonly forceReducedMotion?: boolean;
+  readonly architectureSlot?: ReactNode;
   readonly onStepProject: (delta: number) => void;
   readonly onClose: () => void;
 }
@@ -445,10 +478,13 @@ export function CaseStudyStage({
   project,
   totalProjects,
   activeIndex,
+  forceReducedMotion = false,
+  architectureSlot,
   onStepProject,
   onClose,
 }: CaseStudyStageProps) {
-  const shouldReduceMotion = Boolean(useReducedMotion());
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const shouldReduceMotion = prefersReducedMotion || forceReducedMotion;
   const closeButtonRef = useRef<HTMLButtonElement>(null);
 
   const isOpen = project !== null;
@@ -514,16 +550,16 @@ export function CaseStudyStage({
             {/* Top Bar: Index + Status + Stepper + Close */}
             <header className="flex shrink-0 flex-wrap items-center justify-between gap-3 border-b border-white/10 px-5 py-3.5 sm:px-7 sm:py-4">
               <div className="flex flex-wrap items-center gap-2.5">
-                <span className="font-mono text-xs tracking-[0.2em] text-[#ff4d6d] uppercase">
-                  Project {project.indexLabel}
+                <span className="font-mono text-[14px] tracking-[0.18em] text-[#ff4d6d] uppercase">
+                  {project.badgeLabel ?? project.indexLabel}
                 </span>
                 <span
-                  className={`rounded-full border px-2.5 py-0.5 font-body text-[11px] tracking-[0.1em] uppercase ${getStatusClasses(project.status)}`}
+                  className={`rounded-full border px-3 py-0.5 font-mono text-[12px] tracking-[0.1em] uppercase ${getStatusClasses(project.status)}`}
                 >
                   {project.status}
                 </span>
                 {totalProjects > 1 && (
-                  <span className="font-mono text-[11px] tracking-[0.14em] text-white/45">
+                  <span className="font-mono text-[13px] tracking-[0.14em] text-white/55">
                     {String(activeIndex + 1).padStart(2, "0")} /{" "}
                     {String(totalProjects).padStart(2, "0")}
                   </span>
@@ -537,7 +573,7 @@ export function CaseStudyStage({
                       type="button"
                       onClick={() => onStepProject(-1)}
                       aria-label="Previous case study"
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-xs text-white/80 transition hover:border-[#ff0f39]/65 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-sm text-white/85 transition hover:border-[#ff0f39]/65 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
                     >
                       ←
                     </button>
@@ -545,7 +581,7 @@ export function CaseStudyStage({
                       type="button"
                       onClick={() => onStepProject(1)}
                       aria-label="Next case study"
-                      className="flex h-8 w-8 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-xs text-white/80 transition hover:border-[#ff0f39]/65 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+                      className="flex h-9 w-9 cursor-pointer items-center justify-center rounded-full border border-white/15 bg-white/[0.04] text-sm text-white/85 transition hover:border-[#ff0f39]/65 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
                     >
                       →
                     </button>
@@ -557,10 +593,10 @@ export function CaseStudyStage({
                   type="button"
                   onClick={onClose}
                   aria-label="Close case study"
-                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-3.5 py-1.5 font-mono text-[11px] tracking-[0.14em] text-white/90 uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+                  className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-white/20 bg-white/[0.05] px-4 py-1.5 font-mono text-[13.5px] tracking-[0.12em] text-white/90 uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/20 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
                 >
                   <span>Close</span>
-                  <span className="hidden text-white/50 sm:inline">[ESC]</span>
+                  <span className="hidden text-white/55 sm:inline">[ESC]</span>
                 </button>
               </div>
             </header>
@@ -570,7 +606,7 @@ export function CaseStudyStage({
               <div className="space-y-2.5">
                 <h2
                   id="case-study-title"
-                  className="font-heading text-2xl font-bold tracking-[0.07em] text-white uppercase sm:text-3xl lg:text-[2rem]"
+                  className="font-heading text-2xl font-bold tracking-[0.07em] text-white uppercase sm:text-3xl lg:text-[2.1rem]"
                 >
                   <ScrambleText
                     text={project.title}
@@ -578,7 +614,7 @@ export function CaseStudyStage({
                     durationMs={220}
                   />
                 </h2>
-                <p className="max-w-prose font-body text-sm leading-relaxed text-neutral-200/95 sm:text-base">
+                <p className="max-w-prose font-sans text-[17px] leading-relaxed text-neutral-200 sm:text-[18px]">
                   {project.summary}
                 </p>
               </div>
@@ -588,10 +624,10 @@ export function CaseStudyStage({
                   aria-label="Overview and problem"
                   className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5"
                 >
-                  <h3 className="mb-2 font-mono text-[11px] tracking-[0.2em] text-[#ff4d6d] uppercase">
+                  <h3 className="mb-2 font-mono text-[14px] tracking-[0.16em] text-[#ff4d6d] uppercase">
                     01 // Overview &amp; Problem
                   </h3>
-                  <p className="font-body text-sm leading-relaxed text-neutral-200/90">
+                  <p className="font-sans text-[16px] leading-relaxed text-neutral-200 sm:text-[16.5px]">
                     {project.problem ?? CASE_STUDY_FALLBACKS.problem}
                   </p>
                 </section>
@@ -600,17 +636,19 @@ export function CaseStudyStage({
                   aria-label="Architecture and trade-offs"
                   className="rounded-xl border border-white/10 bg-white/[0.025] p-4 sm:p-5"
                 >
-                  <h3 className="mb-2 font-mono text-[11px] tracking-[0.2em] text-[#ff4d6d] uppercase">
+                  <h3 className="mb-2 font-mono text-[14px] tracking-[0.16em] text-[#ff4d6d] uppercase">
                     02 // Architecture &amp; Trade-Offs
                   </h3>
-                  <p className="font-body text-sm leading-relaxed text-neutral-200/90">
+                  <p className="font-sans text-[16px] leading-relaxed text-neutral-200 sm:text-[16.5px]">
                     {project.architecture ?? CASE_STUDY_FALLBACKS.architecture}
                   </p>
                 </section>
               </div>
 
-              <section aria-label="Stack tags" className="space-y-2">
-                <h3 className="font-mono text-[11px] tracking-[0.2em] text-white/55 uppercase">
+              {architectureSlot}
+
+              <section aria-label="Stack tags" className="space-y-2.5">
+                <h3 className="font-mono text-[14px] tracking-[0.16em] text-neutral-300 uppercase">
                   Stack &amp; Capabilities
                 </h3>
                 {project.tags.length > 0 ? (
@@ -618,14 +656,14 @@ export function CaseStudyStage({
                     {project.tags.map((tag) => (
                       <li
                         key={tag}
-                        className="rounded-md border border-white/15 bg-white/[0.05] px-3 py-1 font-body text-xs tracking-[0.06em] text-neutral-100 sm:text-[13px]"
+                        className="rounded-md border border-white/15 bg-white/[0.05] px-3.5 py-1.5 font-mono text-[14.5px] tracking-[0.04em] text-neutral-100"
                       >
                         {tag}
                       </li>
                     ))}
                   </ul>
                 ) : (
-                  <p className="font-body text-xs text-neutral-400">
+                  <p className="font-sans text-[15px] text-neutral-400">
                     Stack metadata not yet listed.
                   </p>
                 )}
@@ -640,7 +678,7 @@ export function CaseStudyStage({
                     href={safeLiveUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-[#ff0f39]/60 bg-[#ff0f39]/18 px-4 py-1.5 font-body text-xs tracking-[0.08em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-[#ff0f39]/60 bg-[#ff0f39]/18 px-5 py-2 font-mono text-[14px] tracking-[0.08em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
                   >
                     <span>Live Deployment</span>
                     <span aria-hidden="true">↗</span>
@@ -652,7 +690,7 @@ export function CaseStudyStage({
                     href={safeRepoUrl}
                     target="_blank"
                     rel="noopener noreferrer"
-                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.05] px-4 py-1.5 font-body text-xs tracking-[0.08em] text-neutral-100 uppercase transition hover:border-white/45 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+                    className="inline-flex items-center gap-1.5 rounded-full border border-white/20 bg-white/[0.05] px-5 py-2 font-mono text-[14px] tracking-[0.08em] text-neutral-100 uppercase transition hover:border-white/45 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
                   >
                     <span>Source Repository</span>
                     <span aria-hidden="true">↗</span>
@@ -660,7 +698,7 @@ export function CaseStudyStage({
                 )}
 
                 {!safeLiveUrl && !safeRepoUrl && (
-                  <span className="font-body text-xs text-neutral-400">
+                  <span className="font-sans text-[14px] text-neutral-400">
                     Private build — external links unavailable.
                   </span>
                 )}
@@ -669,7 +707,7 @@ export function CaseStudyStage({
               <button
                 type="button"
                 onClick={onClose}
-                className="cursor-pointer font-mono text-[11px] tracking-[0.16em] text-white/55 uppercase transition hover:text-white focus:outline-none focus-visible:underline"
+                className="cursor-pointer font-mono text-[13.5px] tracking-[0.14em] text-white/65 uppercase transition hover:text-white focus:outline-none focus-visible:underline"
               >
                 ← Return to Stage
               </button>

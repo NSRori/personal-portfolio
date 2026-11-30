@@ -22,10 +22,27 @@ const neuromax = localFont({
   display: "swap",
 });
 
+const SITE_URL =
+  process.env.NEXT_PUBLIC_SITE_URL?.trim() || "https://nsrori.dev";
+
 export const metadata: Metadata = {
-  title: "NSR — Pranav (Navneet Skanda R)",
+  metadataBase: new URL(SITE_URL),
+  title: "NSR — Navneet Skanda R",
   description:
-    "Personal portfolio of Pranav (Navneet Skanda R) featuring interactive projects and direct contact channels.",
+    "Navneet Skanda R (NSR) — Full-Stack Web Engineer & B.E. CSE (Cybersecurity) undergraduate crafting custom Next.js applications, 60fps spatial UIs, and OWASP-hardened systems.",
+  openGraph: {
+    type: "website",
+    title: "NSR — Navneet Skanda R",
+    description:
+      "Custom interactive websites, full-stack Next.js MVPs, and frontend performance & security audits.",
+    siteName: "NSR Spatial Stage",
+  },
+  twitter: {
+    card: "summary_large_image",
+    title: "NSR — Navneet Skanda R",
+    description:
+      "Full-Stack Web Engineer • Cybersecurity • UI Architecture.",
+  },
   other: {
     // Prevents Dark Reader from mutating inline crimson gradient styles.
     "darkreader-lock": "",

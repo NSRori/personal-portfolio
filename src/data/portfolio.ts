@@ -1,17 +1,28 @@
 export type ProjectStatus = "Live" | "In Progress" | "Archived";
+export type StageCardKind = "project" | "cta";
+export type FciServiceType =
+  | "Custom Website"
+  | "Full-Stack MVP"
+  | "Audit & Polish"
+  | "Other";
 
 export interface ProfileData {
   readonly brand: string;
+  readonly name: string;
   readonly heading: string;
-  readonly bio: string;
   readonly tagline?: string;
+  readonly bio: string;
+  readonly bioParagraphs: readonly string[];
+  readonly directEmail: string;
   readonly avatarSrc: string;
   readonly avatarAlt: string;
 }
 
 export interface ProjectItem {
   readonly id: string;
+  readonly kind: StageCardKind;
   readonly indexLabel: string;
+  readonly badgeLabel?: string;
   readonly title: string;
   readonly status: ProjectStatus;
   readonly summary: string;
@@ -20,9 +31,12 @@ export interface ProjectItem {
   readonly tags: readonly string[];
   readonly repoUrl?: string;
   readonly liveUrl?: string;
+  readonly ctaService?: FciServiceType;
+  /** Reserved B1 hook for future interactive project mini-demos (on hold in v4). */
+  readonly demoId?: string;
 }
 
-export type ContactAction = "external" | "mailto" | "copy";
+export type ContactAction = "external" | "mailto" | "copy" | "open-fci";
 
 export interface ContactBadge {
   readonly id: string;
@@ -32,11 +46,51 @@ export interface ContactBadge {
   readonly copyValue?: string;
 }
 
+export interface ServiceOffering {
+  readonly id: string;
+  readonly indexLabel: string;
+  readonly title: string;
+  readonly tagline: string;
+  readonly description: string;
+  readonly deliverables: readonly string[];
+  readonly fciService: FciServiceType;
+}
+
+export interface FaqItem {
+  readonly id: string;
+  readonly indexLabel: string;
+  readonly question: string;
+  readonly answer: string;
+}
+
 export interface PortfolioData {
   readonly profile: ProfileData;
   readonly projects: readonly ProjectItem[];
   readonly contacts: readonly ContactBadge[];
+  readonly services: readonly ServiceOffering[];
+  readonly faqs: readonly FaqItem[];
 }
+
+export const FCI_SERVICE_OPTIONS: readonly FciServiceType[] = [
+  "Custom Website",
+  "Full-Stack MVP",
+  "Audit & Polish",
+  "Other",
+] as const;
+
+export const FCI_TIMELINE_OPTIONS = [
+  "5–10 Days",
+  "2–4 Weeks",
+  "1+ Month",
+  "Flexible",
+] as const;
+
+export const FCI_BUDGET_OPTIONS = [
+  "< $500",
+  "$500 – $1.5k",
+  "$1.5k – $3k+",
+  "Let's Scope",
+] as const;
 
 const ALLOWED_PROTOCOLS = new Set(["https:", "mailto:"]);
 
@@ -49,16 +103,24 @@ export const CASE_STUDY_FALLBACKS = {
 
 export const DEFAULT_PROFILE: ProfileData = {
   brand: "NSR",
+  name: "Navneet Skanda R",
   heading: "About Me:",
-  tagline: "Interactive Systems · Atmospheric UI · Developer Tooling",
-  bio: "Pranav (Navneet Skanda R) — software builder crafting fast, atmospheric interfaces, systems tooling, and static-first web architectures.",
+  tagline: "FULL-STACK WEB ENGINEER  •  CYBERSECURITY  •  UI ARCHITECTURE",
+  bioParagraphs: [
+    "I’m Navneet Skanda R (NSR), a Computer Science & Engineering (Cybersecurity) undergraduate at RNSIT in Bengaluru. I build custom web applications and interactive sites engineered around a strict quality over quantity, speed, and time philosophy—pushing back against generic, uninspected AI-slop templates with deliberate design and spec-driven execution.",
+    "Across full-stack web development, offensive security, and Linux systems, I work with TypeScript, JavaScript, Python, C/C++, SQL, and Bash—shipping fast, offline-capable Next.js, React, and Tailwind CSS interfaces backed by secure API design, OWASP hardening, and performance budgets tuned for real-world hardware.",
+  ],
+  bio: "I’m Navneet Skanda R (NSR), a Computer Science & Engineering (Cybersecurity) undergraduate at RNSIT in Bengaluru. I build custom web applications and interactive sites engineered around a strict quality over quantity, speed, and time philosophy—pushing back against generic, uninspected AI-slop templates with deliberate design and spec-driven execution.",
+  directEmail: "navneetskandar_pro@proton.me",
   avatarSrc: "/avatar/avatar2-bust-v2.png",
-  avatarAlt: "Stylized cyberpunk hunter portrait in crimson and black",
+  avatarAlt: "NSR cyberpunk hunter avatar in crimson and obsidian attire",
 };
 
 export const EMPTY_PROJECT_FALLBACK: ProjectItem = {
   id: "fallback-empty",
+  kind: "project",
   indexLabel: "00",
+  badgeLabel: "PROJECT 00",
   title: "Projects Updating",
   status: "In Progress",
   summary:
@@ -98,11 +160,20 @@ export function sanitizeSafeUrl(rawUrl?: string): string | undefined {
 
 export function normalizeProfile(profile?: Partial<ProfileData>): ProfileData {
   const tagline = profile?.tagline?.trim();
+  const paragraphs = (profile?.bioParagraphs ?? DEFAULT_PROFILE.bioParagraphs)
+    .map((p) => p.trim())
+    .filter((p) => p.length > 0);
+  const resolvedParagraphs =
+    paragraphs.length > 0 ? paragraphs : DEFAULT_PROFILE.bioParagraphs;
+
   return {
     brand: profile?.brand?.trim() || DEFAULT_PROFILE.brand,
+    name: profile?.name?.trim() || DEFAULT_PROFILE.name,
     heading: profile?.heading?.trim() || DEFAULT_PROFILE.heading,
-    bio: profile?.bio?.trim() || DEFAULT_PROFILE.bio,
     tagline: tagline || DEFAULT_PROFILE.tagline,
+    bioParagraphs: resolvedParagraphs,
+    bio: profile?.bio?.trim() || resolvedParagraphs.join(" "),
+    directEmail: profile?.directEmail?.trim() || DEFAULT_PROFILE.directEmail,
     avatarSrc:
       sanitizeSafeUrl(profile?.avatarSrc) || DEFAULT_PROFILE.avatarSrc,
     avatarAlt: profile?.avatarAlt?.trim() || DEFAULT_PROFILE.avatarAlt,
@@ -117,11 +188,15 @@ export function sanitizeProjects(
   return items.map((item, idx) => {
     const problem = item.problem?.trim();
     const architecture = item.architecture?.trim();
+    const badgeLabel = item.badgeLabel?.trim();
+    const demoId = item.demoId?.trim();
 
     return {
       id: item.id.trim() || `project-${idx + 1}`,
+      kind: item.kind === "cta" ? "cta" : "project",
       indexLabel:
         item.indexLabel.trim() || String(idx + 1).padStart(2, "0"),
+      badgeLabel: badgeLabel || undefined,
       title: item.title.trim() || "Untitled Project",
       status: item.status,
       summary:
@@ -134,6 +209,8 @@ export function sanitizeProjects(
         .filter((tag) => tag.length > 0),
       repoUrl: sanitizeSafeUrl(item.repoUrl),
       liveUrl: sanitizeSafeUrl(item.liveUrl),
+      ctaService: item.ctaService,
+      demoId: demoId || undefined,
     };
   });
 }
@@ -147,6 +224,15 @@ export function sanitizeContacts(
     .map((item, idx): ContactBadge | null => {
       const label = item.label.trim();
       if (!label) return null;
+
+      if (item.action === "open-fci") {
+        return {
+          id: item.id.trim() || `contact-${idx + 1}`,
+          label,
+          href: "",
+          action: "open-fci",
+        };
+      }
 
       if (item.action === "copy") {
         const copyValue = item.copyValue?.trim() || item.href.trim();
@@ -197,75 +283,51 @@ export function clampProjectIndex(index: number, total: number): number {
 
 const RAW_PROJECTS: readonly ProjectItem[] = [
   {
+    id: "cta-custom-web",
+    kind: "cta",
+    indexLabel: "CTA 01",
+    badgeLabel: "AVAILABLE FOR WORK",
+    title: "WORK WITH ME // WEB",
+    status: "Live",
+    summary:
+      "Need a high-craft landing page, interactive brand showcase, or custom web interface that stands apart from generic templates? Let's scope and ship it.",
+    tags: ["Custom UI", "Next.js", "60fps Motion", "Responsive"],
+    ctaService: "Custom Website",
+  },
+  {
     id: "project-01-spatial-stage",
-    indexLabel: "01",
-    title: "Project 01 · Spatial Stage",
+    kind: "project",
+    indexLabel: "PROJECT 01",
+    badgeLabel: "PROJECT 01",
+    title: "NSR // SPATIAL STAGE",
     status: "Live",
     summary:
-      "This portfolio itself — a single-viewport spatial proof-of-work stage with shared-layout case-study morphing, 2D canvas atmosphere, and static typed data.",
+      "This portfolio itself — a single-viewport spatial proof-of-work stage built with Next.js, Motion container transforms, a Rougepunk slot-machine motto reel, and GPU-budgeted canvas atmosphere.",
     problem:
-      "Most developer portfolios scatter work across generic card grids or rely on heavy WebGL scenes that stutter on integrated GPUs and leave wide desktop monitors with unanchored center space.",
+      "Most developer portfolios rely on bloated 3D templates that stutter on integrated GPUs or generic AI-generated grids that fail to stand out to technical clients.",
     architecture:
-      "Built on Next.js 16 (App Router) and Tailwind CSS v4 with Motion shared layoutId transitions (Option A stage morph) instead of route jumps or Three.js overhead. Project lookups use an O(1) Map index with strict URL-scheme allowlisting and full prefers-reduced-motion degradation.",
-    tags: ["Next.js 16", "React 19", "Motion", "Tailwind v4", "TypeScript"],
-    repoUrl: "https://github.com/example-nsr/personal-portfolio",
+      "Built using Spec-Driven Development (SDD) with a state-orchestrated spatial layout. Shared-element Motion transitions morph cards in place while a scoped 2D canvas and static grain layer preserve 60fps performance on mid-range hardware.",
+    tags: [
+      "Next.js",
+      "TypeScript",
+      "Tailwind CSS",
+      "Motion",
+      "SDD",
+      "Security Hardened",
+    ],
+    repoUrl: "https://github.com/NSRori/personal-portfolio",
   },
   {
-    id: "crimson-smoke-engine",
-    indexLabel: "02",
-    title: "Crimson Smoke Silk",
+    id: "cta-fullstack-mvp",
+    kind: "cta",
+    indexLabel: "CTA 02",
+    badgeLabel: "CLIENT INQUIRIES",
+    title: "WORK WITH ME // APPS",
     status: "Live",
     summary:
-      "Motion-driven 11-stop atmospheric gradient engine with 8-orientation orbital sweep, bell-weighted breathing stops, and spring pointer physics.",
-    problem:
-      "Static CSS gradients band visibly on dark 10-bit displays, while full-screen fragment shaders add WebGL context startup cost and drain laptop batteries.",
-    architecture:
-      "Pairs a GPU-composited multi-layer CSS gradient synthesizer with bell-curve stop modulation, a lightweight SVG feTurbulence anti-banding grain pass, and a reduced-motion static lock.",
-    tags: ["Motion", "CSS Gradients", "SVG Noise", "TypeScript"],
-    repoUrl: "https://github.com/example-nsr/crimson-smoke-silk",
-    liveUrl: "https://example.com/crimson-smoke",
-  },
-  {
-    id: "sentinel-cli",
-    indexLabel: "03",
-    title: "Sentinel Workspace CLI",
-    status: "In Progress",
-    summary:
-      "Developer productivity and local workflow automation CLI focused on deterministic repository checks, branch hygiene, and zero-friction scripts.",
-    problem:
-      "Ad-hoc shell scripts drift across repositories, silently skip static verification steps, and make pre-commit checks inconsistent between local terminals and CI.",
-    architecture:
-      "Typed Node.js runner executing declarative pipeline manifests with structured exit codes, cached step hashing, and zero external daemon dependencies.",
-    tags: ["TypeScript", "Node.js", "CLI", "Automation"],
-    repoUrl: "https://github.com/example-nsr/sentinel-cli",
-  },
-  {
-    id: "vector-sketch-archive",
-    indexLabel: "04",
-    title: "Vector Sketch Archive",
-    status: "In Progress",
-    summary:
-      "Experimental workspace exploring spatial UI wireframing, custom display typography pairings, and fast static-first editorial layouts.",
-    problem:
-      "Early-stage visual layout studies often live in disconnected screenshot folders without interactive viewport constraints or typography scale testing.",
-    architecture:
-      "Static React 19 canvas cataloguing responsive breakpoint tokens, custom font metrics, and keyboard-navigable inspection frames.",
-    tags: ["React 19", "Canvas", "Typography", "UI Systems"],
-    liveUrl: "https://example.com/vector-sketch",
-  },
-  {
-    id: "obsidian-telemetry",
-    indexLabel: "05",
-    title: "Obsidian Telemetry UI",
-    status: "Archived",
-    summary:
-      "Earlier dark-mode telemetry interface concept built around crisp WCAG contrast, keyboard navigation, and restrained motion.",
-    problem:
-      "High-density monitoring panels frequently sacrifice readability for decorative glow effects and lack predictable keyboard focus rings.",
-    architecture:
-      "Tokenized dark-surface component primitives enforcing strict contrast ratios, semantic landmarks, and zero-dependency state transitions.",
-    tags: ["TypeScript", "Design System", "Accessibility"],
-    repoUrl: "https://github.com/example-nsr/obsidian-telemetry",
+      "Building a full-stack web application, internal tool, or need a performance and security audit on an existing frontend? Start a project brief in 30 seconds.",
+    tags: ["Full-Stack MVP", "TypeScript", "API & Auth", "OWASP Audit"],
+    ctaService: "Full-Stack MVP",
   },
 ];
 
@@ -273,39 +335,112 @@ const RAW_CONTACTS: readonly ContactBadge[] = [
   {
     id: "github",
     label: "GitHub",
-    href: "https://github.com/example-nsr",
+    href: "https://github.com/NSRori",
     action: "external",
   },
   {
     id: "linkedin",
     label: "LinkedIn",
-    href: "https://www.linkedin.com/in/example-nsr",
+    href: "https://www.linkedin.com/in/navneet-skanda-r-25339b409",
     action: "external",
   },
   {
-    id: "email-link",
-    label: "Email Me",
-    href: "mailto:hello@nsr-placeholder.example",
-    action: "mailto",
+    id: "instagram",
+    label: "Instagram",
+    href: "https://instagram.com/18ns_r",
+    action: "external",
   },
   {
-    id: "copy-email",
-    label: "Copy Email",
+    id: "email-me",
+    label: "Email Me",
     href: "",
-    action: "copy",
-    copyValue: "hello@nsr-placeholder.example",
+    action: "open-fci",
+  },
+];
+
+const RAW_SERVICES: readonly ServiceOffering[] = [
+  {
+    id: "service-custom-web",
+    indexLabel: "01",
+    title: "Custom Interactive Websites & Landing Pages",
+    tagline: "High-craft brand showcases & conversion-focused frontends",
+    description:
+      "Bespoke, responsive websites engineered in Next.js, Tailwind CSS, and Motion—designed with strong visual identity, fast load times, and zero bloated page-builder themes.",
+    deliverables: [
+      "Custom Art Direction & UI",
+      "Responsive Desktop & Mobile",
+      "SEO & OpenGraph Setup",
+      "Production Deployment",
+    ],
+    fciService: "Custom Website",
+  },
+  {
+    id: "service-fullstack-mvp",
+    indexLabel: "02",
+    title: "Full-Stack Web Applications & MVPs",
+    tagline: "End-to-end product engineering from spec to deployment",
+    description:
+      "Scalable web apps, dashboards, and offline-capable PWAs built with TypeScript, React/Next.js, and structured databases—complete with clean authentication and input validation.",
+    deliverables: [
+      "Written Technical Spec",
+      "Frontend + API + Database",
+      "Auth & Role Security",
+      "Clean Git Handover",
+    ],
+    fciService: "Full-Stack MVP",
+  },
+  {
+    id: "service-audit-polish",
+    indexLabel: "03",
+    title: "Frontend Polish, Performance & Security Audits",
+    tagline: "Turning sluggish or unpolished builds into 60fps, hardened apps",
+    description:
+      "Targeted refactoring for slow, laggy, or AI-generated codebases—eliminating frame drops, layout bugs, accessibility gaps, and common OWASP security vulnerabilities.",
+    deliverables: [
+      "60fps GPU & Lighthouse Audit",
+      "Responsive & UI Cleanup",
+      "CSP & OWASP Hardening",
+      "Actionable Fix Report",
+    ],
+    fciService: "Audit & Polish",
+  },
+];
+
+const RAW_FAQS: readonly FaqItem[] = [
+  {
+    id: "faq-process-timeline",
+    indexLabel: "Q1",
+    question: "How do you work, and how long does a project take?",
+    answer:
+      "Every build starts with a clear written specification locking down scope, pages, and deliverables before code is written. A custom interactive website typically takes 5–10 days; full-stack MVPs take 2–4 weeks with milestone previews along the way.",
+  },
+  {
+    id: "faq-custom-vs-templates",
+    indexLabel: "Q2",
+    question: "Do you use templates or build from scratch?",
+    answer:
+      "Everything is custom-built in Next.js and TypeScript tailored to your exact brand and goals—never a recycled template or uninspected AI-slop theme.",
+  },
+  {
+    id: "faq-performance",
+    indexLabel: "Q3",
+    question: "Will my website run smoothly on mobile phones and older laptops?",
+    answer:
+      "Yes. Every interface is tested across mobile and desktop viewports and performance-budgeted to run smoothly on integrated graphics and everyday devices.",
+  },
+  {
+    id: "faq-getting-started",
+    indexLabel: "Q4",
+    question: "What do you need from me to get started?",
+    answer:
+      "Just your core goal, any rough notes or brand assets you already have, and a quick brief via the inquiry form—I handle architecture, UI engineering, security headers, and deployment.",
   },
 ];
 
 export const PORTFOLIO_DATA: PortfolioData = {
-  profile: normalizeProfile({
-    brand: "NSR",
-    heading: "About Me:",
-    tagline: "Interactive Systems · Atmospheric UI · Developer Tooling",
-    bio: "I'm Pranav (Navneet Skanda R) — building fast, atmospheric web experiences and thoughtful developer tools. Select any project on the stage to inspect its problem framing, architecture, and trade-offs.",
-    avatarSrc: "/avatar/avatar2-bust-v2.png",
-    avatarAlt: "NSR cyberpunk hunter avatar in crimson and obsidian attire",
-  }),
+  profile: normalizeProfile(DEFAULT_PROFILE),
   projects: sanitizeProjects(RAW_PROJECTS),
   contacts: sanitizeContacts(RAW_CONTACTS),
+  services: RAW_SERVICES,
+  faqs: RAW_FAQS,
 };

@@ -6,18 +6,34 @@ import {
   useMemo,
   useReducer,
   useRef,
+  useState,
   useSyncExternalStore,
 } from "react";
 import { LayoutGroup, motion, useReducedMotion } from "motion/react";
 import { AvatarDissolve } from "@/components/AvatarDissolve";
+import {
+  CommandPalette,
+  type PaletteCommand,
+} from "@/components/CommandPalette";
 import { ContactBadges } from "@/components/ContactBadges";
-import { MottoReel } from "@/components/MottoReel";
+import { DesktopReticle } from "@/components/DesktopReticle";
+import {
+  EditorialViews,
+  type EditorialTab,
+} from "@/components/EditorialViews";
+import { FCIModal } from "@/components/FCIModal";
+import { ProjectArchitectureDiagram } from "@/components/ProjectArchitectureDiagram";
 import { CaseStudyStage, ProjectStage } from "@/components/ProjectStage";
 import { ScrambleText } from "@/components/ScrambleText";
+import {
+  StageLabControls,
+  type StageLabSettings,
+} from "@/components/StageLabControls";
 import {
   EMPTY_PROJECT_FALLBACK,
   buildProjectIndexMap,
   clampProjectIndex,
+  type FciServiceType,
   type PortfolioData,
   type ProjectItem,
 } from "@/data/portfolio";
@@ -53,16 +69,37 @@ function stageReducer(state: StageState, action: StageAction): StageState {
     case "STEP": {
       const total = action.projects.length;
       if (total <= 1) return state;
+
+      if (state.expandedProjectId !== null) {
+        const caseStudies = action.projects.filter(
+          (item) => item.kind === "project",
+        );
+        if (caseStudies.length <= 1) return state;
+        const currentStudyIdx = caseStudies.findIndex(
+          (item) => item.id === state.expandedProjectId,
+        );
+        const safeCurrent = currentStudyIdx >= 0 ? currentStudyIdx : 0;
+        const nextStudy =
+          caseStudies[
+            (safeCurrent + action.delta + caseStudies.length) %
+              caseStudies.length
+          ];
+        if (!nextStudy) return state;
+        const nextGlobalIdx = action.projects.findIndex(
+          (item) => item.id === nextStudy.id,
+        );
+        return {
+          activeIndex: nextGlobalIdx >= 0 ? nextGlobalIdx : state.activeIndex,
+          expandedProjectId: nextStudy.id,
+        };
+      }
+
       const nextIndex =
         (clampProjectIndex(state.activeIndex, total) + action.delta + total) %
         total;
-      const nextProject = action.projects[nextIndex];
       return {
+        ...state,
         activeIndex: nextIndex,
-        expandedProjectId:
-          state.expandedProjectId !== null && nextProject
-            ? nextProject.id
-            : state.expandedProjectId,
       };
     }
     case "INSPECT":
@@ -78,8 +115,8 @@ function stageReducer(state: StageState, action: StageAction): StageState {
 }
 
 export function StageOrchestrator({ data }: StageOrchestratorProps) {
-  const { profile, projects, contacts } = data;
-  const shouldReduceMotion = Boolean(useReducedMotion());
+  const { profile, projects, contacts, services, faqs } = data;
+  const prefersReducedMotion = Boolean(useReducedMotion());
   const isHydrated = useSyncExternalStore(
     emptySubscribe,
     () => true,
@@ -92,16 +129,48 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
     () => (hasProjects ? projects : [EMPTY_PROJECT_FALLBACK]),
     [hasProjects, projects],
   );
+  const caseStudyProjects = useMemo(
+    () => displayProjects.filter((item) => item.kind === "project"),
+    [displayProjects],
+  );
   const projectIndexById = useMemo(
     () => buildProjectIndexMap(displayProjects),
     [displayProjects],
   );
 
+  const initialProjectIndex = useMemo(() => {
+    const primaryIdx = displayProjects.findIndex(
+      (item) => item.kind === "project",
+    );
+    return primaryIdx >= 0 ? primaryIdx : 0;
+  }, [displayProjects]);
+
   const total = displayProjects.length;
   const [stageState, dispatch] = useReducer(stageReducer, {
-    activeIndex: 0,
+    activeIndex: initialProjectIndex,
     expandedProjectId: null,
   });
+
+  const [editorialTab, setEditorialTab] = useState<EditorialTab>("overview");
+  const [fciState, setFciState] = useState<{
+    readonly isOpen: boolean;
+    readonly service: FciServiceType;
+  }>({
+    isOpen: false,
+    service: "Custom Website",
+  });
+  const [isPaletteOpen, setIsPaletteOpen] = useState(false);
+  const [isLabOpen, setIsLabOpen] = useState(false);
+  const [labSettings, setLabSettings] = useState<StageLabSettings>({
+    rainDensity: "medium",
+    rimIntensity: "balanced",
+    showGridWireframes: false,
+    forceReducedMotion: false,
+  });
+  const [quickStatusToast, setQuickStatusToast] = useState<string | null>(null);
+
+  const shouldReduceMotion =
+    prefersReducedMotion || labSettings.forceReducedMotion;
 
   const activeIndex = clampProjectIndex(stageState.activeIndex, total);
 
@@ -109,8 +178,19 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
     if (!stageState.expandedProjectId) return null;
     const idx = projectIndexById.get(stageState.expandedProjectId);
     if (idx === undefined) return null;
-    return displayProjects[idx] ?? null;
+    const candidate = displayProjects[idx];
+    return candidate && candidate.kind === "project" ? candidate : null;
   }, [displayProjects, projectIndexById, stageState.expandedProjectId]);
+
+  const handleOpenInquiry = useCallback((service: FciServiceType) => {
+    setIsPaletteOpen(false);
+    setIsLabOpen(false);
+    setFciState({ isOpen: true, service });
+  }, []);
+
+  const handleCloseInquiry = useCallback(() => {
+    setFciState((prev) => ({ ...prev, isOpen: false }));
+  }, []);
 
   const handleSelectProject = useCallback(
     (id: string) => {
@@ -135,23 +215,164 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
     (id: string) => {
       const targetIndex = projectIndexById.get(id);
       if (targetIndex === undefined) return;
+      const item = displayProjects[targetIndex];
+      if (!item || item.kind !== "project") return;
       dispatch({
         type: "INSPECT",
         index: clampProjectIndex(targetIndex, total),
         id,
       });
     },
-    [projectIndexById, total],
+    [displayProjects, projectIndexById, total],
   );
 
   const handleCloseCaseStudy = useCallback(() => {
     dispatch({ type: "CLOSE" });
   }, []);
 
-  // Global keyboard controls: Left/Right arrows move project cards in overview & case study; Escape closes case study.
+  const handleUpdateLabSettings = useCallback(
+    (next: Partial<StageLabSettings>) => {
+      setLabSettings((prev) => ({ ...prev, ...next }));
+    },
+    [],
+  );
+
+  const handleCopyDirectEmail = useCallback(async () => {
+    try {
+      if (typeof navigator !== "undefined" && navigator.clipboard?.writeText) {
+        await navigator.clipboard.writeText(profile.directEmail);
+        setQuickStatusToast(`Copied ${profile.directEmail}`);
+      } else {
+        setQuickStatusToast(`Email: ${profile.directEmail}`);
+      }
+    } catch {
+      setQuickStatusToast(`Email: ${profile.directEmail}`);
+    }
+  }, [profile.directEmail]);
+
+  useEffect(() => {
+    if (!quickStatusToast) return;
+    const timer = window.setTimeout(() => {
+      setQuickStatusToast(null);
+    }, 2400);
+    return () => window.clearTimeout(timer);
+  }, [quickStatusToast]);
+
+  const paletteCommands: readonly PaletteCommand[] = useMemo(() => {
+    const primaryProject = caseStudyProjects[0];
+    return [
+      ...(primaryProject
+        ? [
+            {
+              id: "inspect-project-01",
+              category: "Stage",
+              label: `Inspect ${primaryProject.title}`,
+              shortcut: "01",
+              onSelect: () => handleInspectProject(primaryProject.id),
+            },
+          ]
+        : []),
+      {
+        id: "tab-overview",
+        category: "View",
+        label: "View Overview & About Me",
+        onSelect: () => {
+          handleCloseCaseStudy();
+          setEditorialTab("overview");
+        },
+      },
+      {
+        id: "tab-services",
+        category: "View",
+        label: "View Services (3 Offerings)",
+        onSelect: () => {
+          handleCloseCaseStudy();
+          setEditorialTab("services");
+        },
+      },
+      {
+        id: "tab-qa",
+        category: "View",
+        label: "Read Client Q&A",
+        onSelect: () => {
+          handleCloseCaseStudy();
+          setEditorialTab("qa");
+        },
+      },
+      {
+        id: "open-fci",
+        category: "Action",
+        label: "Start Project Inquiry / Email Me",
+        shortcut: "FCI",
+        onSelect: () => handleOpenInquiry("Custom Website"),
+      },
+      {
+        id: "copy-email",
+        category: "Action",
+        label: `Copy Email (${profile.directEmail})`,
+        onSelect: () => void handleCopyDirectEmail(),
+      },
+      {
+        id: "toggle-lab",
+        category: "Lab",
+        label: isLabOpen ? "Close Stage Lab" : "Open Stage Lab Controls",
+        onSelect: () => setIsLabOpen((prev) => !prev),
+      },
+      {
+        id: "toggle-motion",
+        category: "Lab",
+        label: labSettings.forceReducedMotion
+          ? "Disable Reduced Motion Override"
+          : "Toggle Reduced Motion",
+        onSelect: () =>
+          handleUpdateLabSettings({
+            forceReducedMotion: !labSettings.forceReducedMotion,
+          }),
+      },
+    ];
+  }, [
+    caseStudyProjects,
+    handleCloseCaseStudy,
+    handleCopyDirectEmail,
+    handleInspectProject,
+    handleOpenInquiry,
+    handleUpdateLabSettings,
+    isLabOpen,
+    labSettings.forceReducedMotion,
+    profile.directEmail,
+  ]);
+
+  // Global keyboard shortcuts: Cmd/Ctrl+K palette, Escape layering, Left/Right carousel stepping.
   useEffect(() => {
     const handleWindowKeyDown = (event: globalThis.KeyboardEvent) => {
+      if ((event.metaKey || event.ctrlKey) && event.key.toLowerCase() === "k") {
+        event.preventDefault();
+        setIsPaletteOpen((prev) => !prev);
+        return;
+      }
+
       if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey) {
+        return;
+      }
+
+      if (event.key === "Escape") {
+        if (isPaletteOpen) {
+          event.preventDefault();
+          setIsPaletteOpen(false);
+        } else if (fciState.isOpen) {
+          event.preventDefault();
+          handleCloseInquiry();
+        } else if (isLabOpen) {
+          event.preventDefault();
+          setIsLabOpen(false);
+        } else if (expandedProject) {
+          event.preventDefault();
+          dispatch({ type: "CLOSE" });
+        }
+        return;
+      }
+
+      if (isPaletteOpen || fciState.isOpen) {
         return;
       }
 
@@ -166,12 +387,7 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
         return;
       }
 
-      if (event.key === "Escape") {
-        if (expandedProject) {
-          event.preventDefault();
-          dispatch({ type: "CLOSE" });
-        }
-      } else if (event.key === "ArrowRight") {
+      if (event.key === "ArrowRight") {
         event.preventDefault();
         dispatch({ type: "STEP", delta: 1, projects: displayProjects });
       } else if (event.key === "ArrowLeft") {
@@ -182,14 +398,21 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
 
     window.addEventListener("keydown", handleWindowKeyDown);
     return () => window.removeEventListener("keydown", handleWindowKeyDown);
-  }, [displayProjects, expandedProject]);
+  }, [
+    displayProjects,
+    expandedProject,
+    fciState.isOpen,
+    handleCloseInquiry,
+    isLabOpen,
+    isPaletteOpen,
+  ]);
 
   // Throttled GPU-composited spotlight + portrait parallax (zero React state, zero gradient recalculation).
   useEffect(() => {
     const shell = shellRef.current;
     if (!shell) return;
 
-    if (shouldReduceMotion || expandedProject !== null) {
+    if (shouldReduceMotion || expandedProject !== null || fciState.isOpen) {
       shell.style.setProperty("--parallax-x", "0px");
       shell.style.setProperty("--parallax-y", "0px");
       if (shouldReduceMotion) {
@@ -216,8 +439,14 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
       rafId = 0;
       shell.style.setProperty("--glow-x", `${latestGlowX.toFixed(1)}px`);
       shell.style.setProperty("--glow-y", `${latestGlowY.toFixed(1)}px`);
-      shell.style.setProperty("--parallax-x", `${latestParallaxX.toFixed(2)}px`);
-      shell.style.setProperty("--parallax-y", `${latestParallaxY.toFixed(2)}px`);
+      shell.style.setProperty(
+        "--parallax-x",
+        `${latestParallaxX.toFixed(2)}px`,
+      );
+      shell.style.setProperty(
+        "--parallax-y",
+        `${latestParallaxY.toFixed(2)}px`,
+      );
     };
 
     const handlePointerMove = (event: globalThis.PointerEvent) => {
@@ -263,11 +492,25 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
         handlePointerLeave,
       );
     };
-  }, [shouldReduceMotion, expandedProject]);
+  }, [shouldReduceMotion, expandedProject, fciState.isOpen]);
 
   const headerMetaText = expandedProject
     ? `Case Study // ${expandedProject.indexLabel}`
-    : `Stage // v3 · ${String(activeIndex + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`;
+    : `Stage // v4 · ${String(activeIndex + 1).padStart(2, "0")}/${String(total).padStart(2, "0")}`;
+
+  const spotlightOpacityClass =
+    labSettings.rimIntensity === "subtle"
+      ? "opacity-45"
+      : labSettings.rimIntensity === "vivid"
+        ? "opacity-100"
+        : "opacity-80";
+
+  const activeCaseStudyIndex = expandedProject
+    ? Math.max(
+        0,
+        caseStudyProjects.findIndex((item) => item.id === expandedProject.id),
+      )
+    : 0;
 
   return (
     <div
@@ -275,7 +518,7 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
       ref={shellRef}
       className="relative z-10 flex min-h-dvh w-full flex-col px-5 pt-4 pb-6 sm:px-8 lg:h-dvh lg:overflow-hidden lg:px-10 lg:pt-5 lg:pb-5 xl:px-14"
     >
-      {/* Fixed-size GPU-composited radial glow layer (post-hydration to avoid Dark Reader style mismatches) */}
+      {/* Fixed-size GPU-composited radial glow layer */}
       {isHydrated && (
         <div
           aria-hidden="true"
@@ -283,13 +526,31 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
             transform:
               "translate3d(var(--glow-x, calc(68vw - 320px)), var(--glow-y, calc(36vh - 320px)), 0)",
           }}
-          className="pointer-events-none fixed top-0 left-0 z-0 hidden h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(255,15,57,0.16)_0%,rgba(166,22,53,0.08)_42%,transparent_72%)] will-change-transform lg:block"
+          className={`pointer-events-none fixed top-0 left-0 z-0 hidden h-[640px] w-[640px] rounded-full bg-[radial-gradient(circle,rgba(255,15,57,0.18)_0%,rgba(166,22,53,0.09)_42%,transparent_72%)] transition-opacity duration-200 will-change-transform lg:block ${spotlightOpacityClass}`}
         />
       )}
 
+      {/* C3 Desktop Precision Reticle */}
+      <DesktopReticle forceReducedMotion={labSettings.forceReducedMotion} />
+
       {/* Structural desktop frame with subtle 1px translucent editorial hairlines */}
       <div className="relative z-10 flex flex-1 flex-col lg:min-h-0 lg:border lg:border-white/10">
-        {/* Top Brand Header + 1px Structural Divider */}
+        {/* Optional B2 Editorial 12-Col Grid Wireframe Overlay */}
+        {labSettings.showGridWireframes && (
+          <div
+            aria-hidden="true"
+            className="pointer-events-none absolute inset-0 z-20 hidden grid-cols-12 gap-0 lg:grid"
+          >
+            {Array.from({ length: 12 }).map((_, col) => (
+              <div
+                key={col}
+                className="border-r border-[#ff0f39]/16 first:border-l"
+              />
+            ))}
+          </div>
+        )}
+
+        {/* Top Brand Header + Controls + 1px Structural Divider */}
         <motion.header
           initial={shouldReduceMotion ? false : { opacity: 0, y: -8 }}
           animate={{ opacity: 1, y: 0 }}
@@ -298,12 +559,12 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
               ? { duration: 0 }
               : { duration: 0.34, ease: [0.22, 1, 0.36, 1] }
           }
-          className="relative z-10 shrink-0 lg:border-b lg:border-white/10"
+          className="relative z-20 shrink-0 lg:border-b lg:border-white/10"
         >
-          <div className="flex items-center justify-between pb-3 lg:px-10 lg:py-3.5 xl:px-14">
+          <div className="flex flex-wrap items-center justify-between gap-3 pb-3 lg:px-10 lg:py-3 xl:px-14">
             <span
               tabIndex={0}
-              className="inline-block cursor-default font-brand text-3xl tracking-[0.14em] text-white drop-shadow-[0_0_16px_rgba(255,15,57,0.5)] transition hover:drop-shadow-[0_0_22px_rgba(255,15,57,0.75)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:text-4xl lg:text-[2.4rem]"
+              className="inline-block cursor-default font-brand text-3xl tracking-[0.14em] text-white drop-shadow-[0_0_16px_rgba(255,15,57,0.5)] transition hover:drop-shadow-[0_0_22px_rgba(255,15,57,0.75)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:text-4xl lg:text-[2.3rem]"
             >
               <ScrambleText
                 text={profile.brand}
@@ -311,12 +572,57 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
                 durationMs={250}
               />
             </span>
-            <span className="font-mono text-[11px] tracking-[0.22em] text-white/65 uppercase sm:text-xs">
-              {headerMetaText}
-            </span>
+
+            <div className="flex items-center gap-2 sm:gap-3">
+              <button
+                type="button"
+                onClick={() => setIsLabOpen((prev) => !prev)}
+                aria-expanded={isLabOpen}
+                className={`cursor-pointer rounded-full border px-3.5 py-1.5 font-mono text-[12.5px] tracking-[0.14em] uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
+                  isLabOpen
+                    ? "border-[#ff0f39] bg-[#ff0f39]/22 text-white"
+                    : "border-white/15 bg-neutral-950/85 text-neutral-300 hover:border-[#ff0f39]/60 hover:text-white"
+                }`}
+              >
+                Stage Lab
+              </button>
+
+              <button
+                type="button"
+                onClick={() => setIsPaletteOpen(true)}
+                aria-label="Open command palette"
+                className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-white/15 bg-neutral-950/85 px-3.5 py-1.5 font-mono text-[12.5px] tracking-[0.14em] text-neutral-300 uppercase transition hover:border-[#ff0f39]/60 hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+              >
+                <span>Cmd</span>
+                <span className="text-[#ff4d6d]">⌘K</span>
+              </button>
+
+              <span className="hidden font-mono text-[13px] tracking-[0.18em] text-white/70 uppercase sm:inline">
+                {headerMetaText}
+              </span>
+            </div>
           </div>
           <div className="h-px w-full bg-gradient-to-r from-[#ff0f39]/75 via-white/20 to-white/10 lg:hidden" />
         </motion.header>
+
+        {/* B2 Stage Lab Micro-Controls */}
+        <StageLabControls
+          isOpen={isLabOpen}
+          settings={labSettings}
+          onUpdateSettings={handleUpdateLabSettings}
+          onClose={() => setIsLabOpen(false)}
+        />
+
+        {/* Quick Toast for Command Palette Copy Email */}
+        {quickStatusToast && (
+          <div
+            role="status"
+            aria-live="polite"
+            className="fixed bottom-5 right-5 z-50 rounded-full border border-[#ff0f39]/60 bg-neutral-950/96 px-4 py-2 font-mono text-xs text-rose-100 shadow-[0_12px_32px_rgba(0,0,0,0.85)]"
+          >
+            {quickStatusToast}
+          </div>
+        )}
 
         {/* Main Content: Balanced 3-zone Desktop 100dvh vs Mobile vertical scroll */}
         <LayoutGroup>
@@ -328,20 +634,20 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
                 expandedProject ? "opacity-35" : "opacity-100"
               }`}
             >
-              <div className="absolute inset-0 flex items-center justify-start pl-[46%] opacity-[0.024] xl:pl-[49%]">
-                <span className="font-brand text-[clamp(4rem,6.8vw,7.25rem)] tracking-[0.22em] text-white whitespace-nowrap">
+              <div className="absolute inset-y-0 right-0 left-[41.6667%] flex items-center justify-center px-6 opacity-[0.028]">
+                <span className="font-brand text-[clamp(3rem,5.2vw,5.75rem)] tracking-[0.18em] text-white whitespace-nowrap">
                   NSR // 01
                 </span>
               </div>
 
               <span className="absolute top-3 left-4 font-mono text-[10px] tracking-[0.26em] text-white uppercase opacity-[0.05]">
-                GRID // 12-COL · STAGE 03
+                GRID // 12-COL · STAGE 04
               </span>
               <span className="absolute top-3 right-4 font-mono text-[10px] tracking-[0.26em] text-white uppercase opacity-[0.05]">
                 12.9716° N · 77.5946° E
               </span>
               <span className="absolute bottom-3 left-[41.6667%] ml-4 font-mono text-[10px] tracking-[0.26em] text-white uppercase opacity-[0.05]">
-                SYS // ACTIVE · V3.0
+                SYS // ACTIVE · V4.0
               </span>
             </div>
 
@@ -353,151 +659,85 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
               <AvatarDissolve
                 avatarSrc={profile.avatarSrc}
                 avatarAlt={profile.avatarAlt}
+                rainDensity={labSettings.rainDensity}
+                rimIntensity={labSettings.rimIntensity}
+                forceReducedMotion={labSettings.forceReducedMotion}
               />
             </section>
 
-            {/* Left Column (Desktop: Identity + Center-Left Stage Index Anchor + Contact Badges) */}
+            {/* Left Column (Desktop: Editorial Views + Contact Badges) */}
             <section
-              aria-label="About and stage index"
+              aria-label="About, services, and Q&A"
               className="flex flex-col justify-between pb-6 lg:col-span-5 lg:min-h-0 lg:border-r lg:border-white/10 lg:p-0"
             >
-              {/* Zone 1: Identity & Bio */}
-              <div className="space-y-3 lg:px-10 lg:pt-6 xl:px-14 xl:pt-10">
-                {profile.tagline && (
-                  <p className="font-mono text-[11px] tracking-[0.2em] text-[#ff4d6d]/90 uppercase">
-                    {profile.tagline}
-                  </p>
-                )}
-
-                <motion.h1
-                  initial={
-                    shouldReduceMotion ? false : { opacity: 0, x: -12 }
-                  }
-                  animate={{ opacity: 1, x: 0 }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.38, delay: 0.06, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="font-heading text-4xl font-bold tracking-[0.11em] text-white uppercase sm:text-5xl lg:text-[3rem] lg:leading-[1.04] xl:text-[3.75rem]"
-                >
-                  {profile.heading}
-                </motion.h1>
-
-                <motion.p
-                  initial={shouldReduceMotion ? false : { opacity: 0, y: 10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={
-                    shouldReduceMotion
-                      ? { duration: 0 }
-                      : { duration: 0.36, delay: 0.16, ease: [0.22, 1, 0.36, 1] }
-                  }
-                  className="max-w-prose font-body text-[15px] leading-relaxed tracking-[0.02em] text-neutral-200/95 sm:text-base lg:text-[15.5px] xl:text-[17px]"
-                >
-                  {profile.bio}
-                </motion.p>
-
-                {/* Slot-Machine Motto Reel: above the fold on mobile, center-left editorial anchor on desktop */}
-                <div className="pt-2 lg:pt-4">
-                  <div className="inline-flex items-center border-l-2 border-[#ff0f39]/75 pl-3.5">
-                    <MottoReel isPaused={expandedProject !== null} />
-                  </div>
-                </div>
-              </div>
-
-              {/* Zone 2 (Desktop Center-Left Anchor): Interactive Stage Index */}
-              {hasProjects && (
-                <nav
-                  aria-label="Project stage index"
-                  className="hidden lg:flex lg:flex-col lg:gap-2 lg:px-10 lg:py-3 xl:px-14"
-                >
-                  <div className="flex items-center justify-between border-b border-white/10 pb-1.5">
-                    <span className="font-mono text-[10px] tracking-[0.24em] text-white/45 uppercase">
-                      Stage Index // Inspect
-                    </span>
-                    <span className="font-mono text-[10px] tracking-[0.2em] text-white/35 uppercase">
-                      {String(activeIndex + 1).padStart(2, "0")} /{" "}
-                      {String(total).padStart(2, "0")}
-                    </span>
-                  </div>
-
-                  <ul className="space-y-1">
-                    {displayProjects.map((project, index) => {
-                      const isCurrent = index === activeIndex;
-                      const isExpanded = expandedProject?.id === project.id;
-                      return (
-                        <li key={project.id}>
-                          <button
-                            type="button"
-                            onClick={() => handleInspectProject(project.id)}
-                            className={`group/idx flex w-full cursor-pointer items-center justify-between rounded-lg border px-3 py-1.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
-                              isExpanded || isCurrent
-                                ? "border-[#ff0f39]/40 bg-[#ff0f39]/10 text-white"
-                                : "border-transparent bg-transparent text-neutral-300/75 hover:border-white/12 hover:bg-white/[0.03] hover:text-white"
-                            }`}
-                          >
-                            <span className="flex min-w-0 items-center gap-2.5">
-                              <span
-                                className={`font-mono text-[11px] tracking-[0.14em] ${
-                                  isExpanded || isCurrent
-                                    ? "text-[#ff4d6d]"
-                                    : "text-white/40 group-hover/idx:text-white/75"
-                                }`}
-                              >
-                                {project.indexLabel}
-                              </span>
-                              <span className="truncate font-body text-[13px] tracking-[0.03em]">
-                                {project.title}
-                              </span>
-                            </span>
-
-                            <span className="ml-2 shrink-0 font-mono text-[10px] tracking-[0.14em] text-white/45 uppercase transition group-hover/idx:text-[#ff4d6d]">
-                              {isExpanded ? "Open" : "Inspect →"}
-                            </span>
-                          </button>
-                        </li>
-                      );
-                    })}
-                  </ul>
-                </nav>
-              )}
+              <EditorialViews
+                activeTab={editorialTab}
+                onChangeTab={setEditorialTab}
+                profile={profile}
+                services={services}
+                faqs={faqs}
+                projects={displayProjects}
+                activeIndex={activeIndex}
+                expandedProjectId={expandedProject?.id ?? null}
+                isReelPaused={
+                  expandedProject !== null ||
+                  fciState.isOpen ||
+                  isPaletteOpen
+                }
+                shouldReduceMotion={shouldReduceMotion}
+                onInspectProject={handleInspectProject}
+                onOpenInquiry={handleOpenInquiry}
+              />
 
               {/* Zone 3: Desktop Contact Badges */}
-              <div className="hidden lg:block lg:border-t lg:border-white/10 lg:px-10 lg:py-4 xl:px-14 xl:py-5">
-                <ContactBadges contacts={contacts} variant="desktop" />
+              <div className="hidden lg:block lg:border-t lg:border-white/10 lg:px-6 lg:py-4 xl:px-8 xl:py-5">
+                <ContactBadges
+                  contacts={contacts}
+                  variant="desktop"
+                  onOpenInquiry={() => handleOpenInquiry("Custom Website")}
+                />
               </div>
             </section>
 
             {/* Right Column (Desktop: Avatar + Dissolve Zone + Horizontal Coverflow) / Mobile Screen 2 */}
             <section
-              aria-label="Featured projects"
+              aria-label="Featured projects and inquiry cards"
               className="flex flex-col justify-between gap-6 pb-6 lg:col-span-7 lg:min-h-0 lg:items-end lg:gap-0 lg:px-8 lg:py-3 xl:px-14"
             >
               <div className="flex w-full flex-col justify-between gap-6 lg:ml-auto lg:h-full lg:min-h-0 lg:max-w-[620px] lg:gap-0 xl:max-w-[660px]">
-                {/* Desktop Avatar Dissolve + Foreground Rain (dims & shifts subtly when case study opens) */}
+                {/* Desktop Avatar Dissolve + Foreground Rain */}
                 <div className="hidden lg:flex lg:min-h-0 lg:w-full lg:flex-1 lg:items-start lg:justify-center">
                   <AvatarDissolve
                     avatarSrc={profile.avatarSrc}
                     avatarAlt={profile.avatarAlt}
-                    isDimmed={expandedProject !== null}
+                    isDimmed={expandedProject !== null || fciState.isOpen}
+                    rainDensity={labSettings.rainDensity}
+                    rimIntensity={labSettings.rimIntensity}
+                    forceReducedMotion={labSettings.forceReducedMotion}
                   />
                 </div>
 
-                {/* Interactive Coverflow Project Selector */}
+                {/* Interactive Coverflow Selector (Project 01 + Flanking Work With Me CTAs) */}
                 <div className="w-full shrink-0 lg:pt-1">
                   <ProjectStage
                     projects={projects}
                     activeIndex={activeIndex}
                     isCaseStudyOpen={expandedProject !== null}
+                    forceReducedMotion={labSettings.forceReducedMotion}
                     onSelectProject={handleSelectProject}
                     onStepProject={handleStepProject}
                     onInspectProject={handleInspectProject}
+                    onOpenInquiry={handleOpenInquiry}
                   />
                 </div>
 
                 {/* Mobile Staggered Contact Badges */}
                 <div className="pt-2 lg:hidden">
-                  <ContactBadges contacts={contacts} variant="mobile" />
+                  <ContactBadges
+                    contacts={contacts}
+                    variant="mobile"
+                    onOpenInquiry={() => handleOpenInquiry("Custom Website")}
+                  />
                 </div>
               </div>
             </section>
@@ -505,8 +745,14 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
             {/* Option A Stage-Morph Expanded Case-Study View */}
             <CaseStudyStage
               project={expandedProject}
-              totalProjects={total}
-              activeIndex={activeIndex}
+              totalProjects={caseStudyProjects.length}
+              activeIndex={activeCaseStudyIndex}
+              forceReducedMotion={labSettings.forceReducedMotion}
+              architectureSlot={
+                expandedProject?.id === "project-01-spatial-stage" ? (
+                  <ProjectArchitectureDiagram />
+                ) : undefined
+              }
               onStepProject={handleStepProject}
               onClose={handleCloseCaseStudy}
             />
@@ -518,6 +764,23 @@ export function StageOrchestrator({ data }: StageOrchestratorProps) {
           <div className="h-px w-full bg-gradient-to-r from-white/15 via-[#ff0f39]/55 to-white/15 lg:hidden" />
         </footer>
       </div>
+
+      {/* Frictionless Client Inquiry (FCI) Modal */}
+      <FCIModal
+        isOpen={fciState.isOpen}
+        initialService={fciState.service}
+        directEmail={profile.directEmail}
+        forceReducedMotion={labSettings.forceReducedMotion}
+        onClose={handleCloseInquiry}
+      />
+
+      {/* B3 Keyboard Command Palette (Cmd/Ctrl + K) */}
+      <CommandPalette
+        isOpen={isPaletteOpen}
+        commands={paletteCommands}
+        forceReducedMotion={labSettings.forceReducedMotion}
+        onClose={() => setIsPaletteOpen(false)}
+      />
     </div>
   );
 }

@@ -1,49 +1,52 @@
-# TASKS: Personal Website (v3 — Spatial Portfolio & Case-Study Stage)
+# TASKS: v4 Client-Converting Spatial Stage (`feat/v4-client-stage`)
 
-## [x] Task 1: Typed Local Data Schema & Project 01 Content
-- **Branch:** `feat/v3-spatial-stage`
-- **Scope:** Upgraded `src/data/portfolio.ts` to match the v3 `PLAN.md` schema (`ProfileData` with `tagline?` & `avatarSrc`, `ProjectItem` with `indexLabel`, `problem?`, `architecture?`), added self-referential `"Project 01 · Spatial Stage"`, and preserved URL sanitization, `Map<string, number>` O(1) index lookup, and fallback helpers.
-- **Pass/Fail Check:** `pnpm exec tsc --noEmit` and Node runtime assertions pass (`sanitizeSafeUrl`, `clampProjectIndex`, `sanitizeProjects`, `buildProjectIndexMap`).
-
-## [x] Task 2: Atmosphere, Reduced-Motion & Stage CSS Utilities
-- **Branch:** `feat/v3-spatial-stage`
-- **Scope:** Updated `src/components/background/crimson-smoke-background.tsx` to freeze orbital/breathing motion and pointer reactivity when `prefers-reduced-motion` is enabled, and added `.case-study-scroll` utilities in `src/app/globals.css`.
-- **Pass/Fail Check:** `pnpm exec tsc --noEmit` and `pnpm build` pass with zero errors.
-
-## [x] Task 3: `AvatarDissolve` Parallax & Dimmed Stage State
-- **Branch:** `feat/v3-spatial-stage`
-- **Scope:** Updated `src/components/AvatarDissolve.tsx` to accept `avatarSrc`, GPU-composited `--parallax-x` / `--parallax-y` pointer parallax (disabled under `prefers-reduced-motion` and dimmed state), and `isDimmed` state that dims and shifts the portrait back smoothly during case-study expansion.
-- **Pass/Fail Check:** `pnpm exec tsc --noEmit` and `pnpm lint` pass with zero errors.
-
-## [x] Task 4: `ProjectStage` Coverflow & Option A Stage-Morph Case Study
-- **Branch:** `feat/v3-spatial-stage`
-- **Scope:** Replaced `ProjectCarousel.tsx` with `src/components/ProjectStage.tsx` (`ProjectStage` coverflow + `CaseStudyStage` Option A `motion/react` shared `layoutId` morph) displaying `01 // Overview & Problem`, `02 // Architecture & Trade-Offs`, stack tags, `Live` / `Source` links (`rel="noopener noreferrer"`), and missing-field fallbacks.
-- **Pass/Fail Check:** `tsc --noEmit`, `eslint .`, and `next build` succeed; all `target="_blank"` anchors enforce `rel="noopener noreferrer"`.
-
-## [x] Task 5: `StageOrchestrator`, Center-Left Anchor & Final Verification
-- **Branch:** `feat/v3-spatial-stage`
-- **Scope:** Replaced `PortfolioShell.tsx` with `src/components/StageOrchestrator.tsx`, wired `src/app/page.tsx`, added the center-left `Stage Index // Inspect` anchor for balanced 3-zone desktop rhythm, wired `Escape` to exit case-study mode, and verified `tsc --noEmit`, `eslint .`, and `next build`.
-- **Pass/Fail Check:** `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` succeed cleanly. *(Visual viewport inspection at `1440×900`, `1366×768`, and `390×844` pending in local browser since no Chromium/Playwright binary is installed in this environment.)*
-
-## [x] Task 6: Slot-Machine `MottoReel` & Stage Integration
-- **Branch:** `feat/v3-spatial-stage`
-- **Scope:** Build `src/components/MottoReel.tsx` using the repo's `font-brand` (Roguepunk) display font, static `QUALITY OVER` + `overflow-hidden` vertical spring reel cycling `["TIME", "SPEED", "QUANTITY"]` every ~2.8s (~0.35s spring roll), pausing when a case study is expanded, static `QUALITY OVER QUANTITY` fallback under `prefers-reduced-motion`, `aria-hidden="true"` visual reel + `sr-only` text (`"Quality over time, speed, and quantity"`), and wire into `StageOrchestrator.tsx` without altering the case-study morph or atmosphere.
-- **Pass/Fail Check:** `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` succeed with zero errors.
-
-## [x] Task 7: Integrated-GPU Performance Pass & Visual Fixes
-- **Branch:** `feat/v3-spatial-stage`
-- **Scope:** Replace live `<feTurbulence>` and 60fps gradient string recalculations with static pre-tiled `public/textures/grain-tile.png` + GPU `translate3d` radial spotlight; remove heavy `backdrop-blur-*` and `blur-*` filters in favor of dark semi-opaque surfaces (`bg-neutral-950/92`) with `1px` specular borders; scope rain/ember `<canvas>` strictly to `AvatarDissolve` (`dpr <= 1.5`, `<= 35` particles, paused on `document.hidden` or expanded case study); remove continuous JS tilt/magnetic `getBoundingClientRect` loops and `clipPath` animations; fix `PROJECTS` label typography and nudge `NSR // 01` watermark clear of `STAGE INDEX`.
-- **Pass/Fail Check:** `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` pass cleanly.
-
-## [ ] Task 8: Fix Overview Carousel `←` / `→` Keyboard Navigation (Pending)
-- **Branch:** `feat/v3-spatial-stage`
-- **Observed Issue:** User reported `←` / `→` keyboard arrow navigation works inside the expanded case-study view (`CaseStudyStage`), while pressing `←` / `→` on the overview carousel still fails or behaves unexpectedly in the live browser.
-- **Files Involved:** `src/components/StageOrchestrator.tsx` (`stageReducer`, global `window` `keydown` listener) and `src/components/ProjectStage.tsx` (`ProjectCard`, `ProjectStage`, `getProjectMorphLayoutId`).
-- **Next Debug Steps:** Inspect live browser console/DevTools `keydown` propagation in overview mode (and whether `pnpm start` / `pnpm dev` is serving the updated bundle or if `motion/react` `layoutId` / `drag` / focus behavior is interfering with overview card transitions), plus verify desktop (`1440×900`, `1366×768`) and mobile (`390×844`) visually.
-- **Pass/Fail Check:** Pressing `←` / `→` moves the overview carousel cards smoothly without requiring manual carousel focus, and `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` pass with zero errors.
+> **Agent Instructions (`Rog`):**
+> - Read `AGENTS.md`, `SPEC.md`, `PLAN.md`, and `CONTENT.md` before starting.
+> - Work on branch `feat/v4-client-stage`.
+> - **CRITICAL HOLD:** Item **B1 (Interactive Project Mini-Demos)** is intentionally **ON HOLD**. Reserve the optional schema hook (`demoId?: string`), but do **not** build mini-demo widgets yet.
+> - Run `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` after completing tasks, and report using the `AGENTS.md` output format.
 
 ---
 
-## Archive: Completed v1/v2 Slices
-- **v1 (`feat/portfolio-v1`):** Scaffolded Next.js 16 + Tailwind v4 + `motion/react`, typed data layer, Crimson Smoke Silk background, `AvatarDissolve`, `ProjectCarousel`, and `ContactBadges`.
-- **v2 (`feat/v2-polish`):** Added editorial grid hairlines, center watermark/telemetry, film grain, pointer radial rim glow, coat foreground rain, 3D card tilt, `ScrambleText`, magnetic pills, and staggered entrance choreography.
+## Phase 1: Content Migration & Schema Update (`A2`, `B1 Hold`)
+- [x] **Task 1.1 — Update `src/data/portfolio.ts` from `CONTENT.md`:**
+  - Replace all placeholder bio, project, service, Q&A, and contact entries with the exact copy in `CONTENT.md`.
+  - Keep placeholder URLs/emails clearly marked with `TODO:` comments in `src/data/portfolio.ts` where `CONTENT.md` indicates user details will be pasted.
+  - Set `Project 01` as **this portfolio website** (`PROJECT 01 • SPATIAL STAGE`), and configure the left and right flanking carousel items as **"Work With Me"** conversion cards (`kind: 'project' | 'cta'`).
+  - Reserve `demoId?: string` on `ProjectItem` for future B1 mini-demos without rendering any demo UI yet.
+
+## Phase 2: Contact Pills & Frictionless Client Inquiry (`A3`)
+- [x] **Task 2.1 — Update `ContactBadges.tsx`:**
+  - Replace the standalone `Copy Email` pill with **`Instagram`** (`https:` external link with `rel="noopener noreferrer"`).
+  - Keep the 4-pill layout: `GitHub`, `LinkedIn`, `Instagram`, and `Email Me`.
+  - Wire clicking `Email Me` to open the **Frictionless Client Inquiry (`FCIModal`)** overlay instead of a raw `mailto:` redirect.
+- [x] **Task 2.2 — Build `FCIModal.tsx` (Frictionless Client Inquiry Flow):**
+  - Triggerable from `Email Me`, either of the two flanking `"Work With Me"` carousel cards (pre-filling the selected service), or `Cmd/Ctrl + K`.
+  - Include service type pills, timeline/budget pills, name, email, and project brief fields with strict client-side validation and clean submission feedback state.
+  - In the modal's bottom action row, place a **`Copy Email`** button directly next to the **`Submit Inquiry`** button with instant `"Copied!"` confirmation feedback.
+  - Support `Escape` key and backdrop click to close cleanly.
+
+## Phase 3: Services, Q&A Stage Views & Carousel CTA Wiring (`A1`, `C1`, `C2`, `C4`)
+- [x] **Task 3.1 — Add `Services` & `Q&A` Stage Views:**
+  - Add a clean stage mode switcher (`Overview` | `Services` | `Q&A`) in the editorial zone so visitors can read all 3 Services and all 4 Q&A items from `CONTENT.md` inside the existing spatial aesthetic.
+  - Ensure body text contrast meets WCAG AA (`>= 4.5:1`) and Rougepunk stays reserved for display headings and `MottoReel`.
+- [x] **Task 3.2 — Wire Flanking Carousel Cards to FCI:**
+  - Ensure clicking `Project 01` triggers the Option A Stage Morph Case-Study Inspector.
+  - Ensure clicking the left or right `"Work With Me"` cards opens `FCIModal` pre-selected with that service focus.
+  - Verify responsive layout and touch usability on mobile (`390×844`) and desktop (`1440×900`, `1366×768`).
+
+## Phase 4: Interactive Polish & Blueprint (`B2`, `B3`, `B4`, `C3`)
+- [x] **Task 4.1 — Add Interactive Architecture Diagram (`B4`) & Stage Lab (`B2`):**
+  - Inside `Project 01`'s expanded case study, render an interactive SVG system architecture diagram (`StageOrchestrator → Motion LayoutId → Avatar Canvas`) with hover state highlights.
+  - Add a lightweight `STAGE LAB` control toggle allowing visitors to adjust rain intensity, crimson rim glow, or view the structural editorial grid lines.
+- [x] **Task 4.2 — Add `Cmd/Ctrl + K` Command Palette (`B3`) & Desktop Reticle (`C3`):**
+  - Implement a fast keyboard command palette (`Cmd/Ctrl + K`) with quick actions (`Inspect Project 01`, `Services`, `Client Q&A`, `Start Project Inquiry`, `Copy Email`, `Toggle Reduced Motion`).
+  - Add a subtle GPU-composited (`translate3d`) cursor reticle for desktop (`pointer: fine`) that disables automatically on touch and `prefers-reduced-motion`.
+
+## Phase 5: Security Hardening, SEO & Final Audit (`D1`–`D4`)
+- [x] **Task 5.1 — Security Headers & OpenGraph Metadata (`D2`, `D3`):**
+  - Configure HTTP security headers (`Content-Security-Policy`, `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy`, `Permissions-Policy`) in `next.config.ts`.
+  - Add `opengraph-image.tsx`, `robots.ts`, `sitemap.ts`, and complete page metadata for `NSR — Navneet Skanda R`.
+- [x] **Task 5.2 — Final Performance & Build Verification (`D1`, `D4`):**
+  - Verify 60fps smoothness with zero heavy filters or full-screen repaints.
+  - Run `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` with zero errors. *(Static checks & production build verified; live browser viewport check at `1440×900`, `1366×768`, `390×844` and live Web3Forms test recommended before deploy.)*

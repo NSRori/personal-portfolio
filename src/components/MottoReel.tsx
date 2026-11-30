@@ -10,6 +10,7 @@ const HOLD_DURATION_MS = 2800;
 export interface MottoReelProps {
   /** Pauses the vertical slot-machine cycle (e.g., while reading an expanded case study). */
   readonly isPaused?: boolean;
+  readonly forceReducedMotion?: boolean;
   readonly className?: string;
 }
 
@@ -20,9 +21,11 @@ export interface MottoReelProps {
  */
 export function MottoReel({
   isPaused = false,
+  forceReducedMotion = false,
   className = "",
 }: MottoReelProps) {
-  const shouldReduceMotion = Boolean(useReducedMotion());
+  const prefersReducedMotion = Boolean(useReducedMotion());
+  const shouldReduceMotion = prefersReducedMotion || forceReducedMotion;
   const [slotIndex, setSlotIndex] = useState(0);
 
   useEffect(() => {
