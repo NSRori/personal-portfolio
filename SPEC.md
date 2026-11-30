@@ -1,28 +1,30 @@
-# SPEC: Personal Website (v1)
-Status: Draft
+# SPEC: Personal Website (v3 — Spatial Portfolio & Case-Study Stage)
+Status: Approved
 
 ## 1. Goal
-Provide prospective clients, recruiters, and visitors with a clear overview of Pranav (Navneet Skanda R), a summary of projects or topics explored, and direct ways to reach out or visit external profiles, backed by local static data.
+Provide prospective clients, recruiters, and visitors with a high-craft personal portfolio for Pranav (Navneet Skanda R) that acts both as an interactive proof-of-work stage and as Project #1 in the portfolio itself, backed by local static data.
 
 ## 2. Core Flows
-- Flow 1 (Profile & Bio): When a visitor loads the site, the system shall display identity, summary, and background information sourced from local data.
-- Flow 2 (Item Selection & Inspection): When a visitor selects a project or topic item, the system shall update the active selection from local data and display that item's details without requiring a page reload.
-- Flow 3 (Contact & External Links): When a visitor activates a contact option or external link, the system shall open `mailto:` / external destinations safely in a new tab with `rel="noopener noreferrer"` or copy contact info with clear status feedback.
-- Flow 4 (Empty & Missing Data): When local data has no items or an item omits optional fields, the system shall render fallback states without runtime errors or broken links.
+- Flow 1 (Stage Overview & Identity): When a visitor loads the site, the system shall display brand identity, positioning/bio, contact triggers, and project selection in a balanced, responsive layout with no unanchored center void.
+- Flow 2 (Stage Morph Case-Study View): When a visitor selects a project to inspect, the system shall morph the stage smoothly into an expanded case-study view displaying the project's problem statement, architectural approach, status, tags, and safe links—and return cleanly to the overview stage on close or `Escape`.
+- Flow 3 (Featured Self-Referential Project): The local project dataset shall include this portfolio itself ("Project 01") with architectural notes and repository metadata alongside other projects.
+- Flow 4 (Contact & Safe External Actions): When a visitor activates a contact badge or project link, the system shall open `https:` or `mailto:` destinations safely in a new tab with `rel="noopener noreferrer"` or copy contact info with clear status feedback.
+- Flow 5 (Fallback & Reduced-Motion Resilience): When optional case-study fields are missing or `prefers-reduced-motion` is enabled, the system shall render clean fallbacks and disable non-essential motion without runtime errors.
 
 ## 3. Edge Cases & Security Boundaries
-- Empty or malformed local data: Empty arrays or missing optional fields fall back safely to default/empty states rather than throwing runtime errors.
-- URL & link safety: External links opening in a new tab enforce `rel="noopener noreferrer"`, and only safe schemes (`https:`, `mailto:`, or internal relative paths) are permitted (`javascript:` and untrusted schemes are rejected).
-- Deterministic selection state: Selecting or rapidly switching items updates the active state predictably and handles out-of-bounds indices safely.
+- Keyboard & state transitions: Pressing `Escape` (or clicking the close/back trigger) exits case-study mode back to the overview stage; out-of-bounds indices clamp safely.
+- Missing or malformed local data: Missing optional case-study sections or empty project arrays render safe fallbacks without throwing runtime errors.
+- Strict link & HTML safety: Only `https:`, `mailto:`, and safe internal paths are allowed; raw HTML injection (`dangerouslySetInnerHTML`) is prohibited.
 
-## 4. Explicit Non-Goals (Out of Scope for v1)
-- Do NOT build a backend server, database, or CMS admin panel.
-- Do NOT build user authentication, accounts, or comments.
-- Do NOT build an interactive AI chatbot or server-processed contact form backend.
-- Do NOT integrate the local 30-aesthetic UI library in v1.
+## 4. Explicit Non-Goals (Out of Scope for v3)
+- Do NOT build a backend server, database, CMS admin dashboard, or authentication system.
+- Do NOT add a blocking preloader/loading screen.
+- Do NOT require heavy 3D WebGL (`.glb` / Three.js) engines that degrade frame rates on integrated GPUs.
+- Do NOT integrate the external 30-aesthetic `UI Library/` folder in v3.
 
 ## 5. Acceptance Criteria (Binary Pass/Fail)
-- [ ] Visitor can view bio/identity content, select an item to inspect its details, and trigger contact/external actions using local static data.
-- [ ] External links opening in a new tab include `rel="noopener noreferrer"` and disallow unsafe URL schemes.
-- [ ] Empty item lists or missing optional fields render fallback states with zero uncaught console or runtime errors.
-- [ ] `pnpm exec tsc --noEmit` and `pnpm lint` complete with zero errors.
+- [ ] Visitor can browse projects, trigger Option A stage-morph expansion into a structured case study (including Project 01 as the portfolio itself), and return cleanly to overview via button or `Escape`.
+- [ ] Desktop (`1440×900`, `1366×768`) and mobile (`390×844`) layouts maintain visual balance, legible labels (`PROJECTS`), and clear contrast without clipped text.
+- [ ] `prefers-reduced-motion` pauses or disables ambient particle and parallax motion cleanly.
+- [ ] External links enforce `rel="noopener noreferrer"` and reject unsafe URL schemes.
+- [ ] `pnpm exec tsc --noEmit`, `pnpm lint`, and `pnpm build` succeed with zero errors.

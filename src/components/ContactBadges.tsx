@@ -5,14 +5,11 @@ import {
   useRef,
   useState,
   type ReactNode,
-  type PointerEvent as ReactPointerEvent,
 } from "react";
 import {
   AnimatePresence,
   motion,
-  useMotionValue,
   useReducedMotion,
-  useSpring,
 } from "motion/react";
 import { sanitizeSafeUrl, type ContactBadge } from "@/data/portfolio";
 
@@ -28,60 +25,25 @@ const MOBILE_STAGGER_OFFSETS = [
   "self-end mr-5",
 ] as const;
 
-const MAGNETIC_MAX_PX = 4;
-const MAGNETIC_SPRING = { stiffness: 340, damping: 22, mass: 0.5 } as const;
-
 const PILL_CLASS =
-  "group/pill inline-flex items-center gap-3 rounded-full border border-white/25 bg-black/65 px-5 py-2.5 font-body text-[15px] tracking-[0.08em] text-neutral-100 backdrop-blur-md transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-[#ff0f39] hover:bg-[#ff0f39]/18 hover:text-white hover:shadow-[0_0_24px_rgba(255,15,57,0.42),inset_0_0_12px_rgba(255,15,57,0.16)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:px-6 sm:py-3 sm:text-base lg:px-6 lg:py-3 lg:text-[17px]";
+  "group/pill inline-flex items-center gap-3 rounded-full border border-white/25 bg-neutral-950/92 px-5 py-2.5 font-body text-[15px] tracking-[0.08em] text-neutral-100 transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-[#ff0f39] hover:bg-[#ff0f39]/18 hover:text-white hover:shadow-[0_0_20px_rgba(255,15,57,0.36)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:px-6 sm:py-3 sm:text-base lg:px-6 lg:py-3 lg:text-[17px]";
 
-function clamp(value: number, min: number, max: number): number {
-  return Math.max(min, Math.min(max, value));
-}
-
-interface MagneticPillProps {
+interface PillEntranceProps {
   readonly index: number;
   readonly className?: string;
   readonly shouldReduceMotion: boolean;
   readonly children: ReactNode;
 }
 
-function MagneticPill({
+function PillEntrance({
   index,
   className = "",
   shouldReduceMotion,
   children,
-}: MagneticPillProps) {
-  const pillRef = useRef<HTMLDivElement>(null);
-  const rawX = useMotionValue(0);
-  const rawY = useMotionValue(0);
-  const x = useSpring(rawX, MAGNETIC_SPRING);
-  const y = useSpring(rawY, MAGNETIC_SPRING);
-
-  const handlePointerMove = (event: ReactPointerEvent<HTMLDivElement>) => {
-    if (shouldReduceMotion || event.pointerType === "touch") return;
-    const node = pillRef.current;
-    if (!node) return;
-    const rect = node.getBoundingClientRect();
-    if (rect.width === 0 || rect.height === 0) return;
-
-    const relX = ((event.clientX - rect.left) / rect.width - 0.5) * 2;
-    const relY = ((event.clientY - rect.top) / rect.height - 0.5) * 2;
-
-    rawX.set(clamp(relX * MAGNETIC_MAX_PX, -MAGNETIC_MAX_PX, MAGNETIC_MAX_PX));
-    rawY.set(clamp(relY * MAGNETIC_MAX_PX, -MAGNETIC_MAX_PX, MAGNETIC_MAX_PX));
-  };
-
-  const handlePointerLeave = () => {
-    rawX.set(0);
-    rawY.set(0);
-  };
-
+}: PillEntranceProps) {
   return (
     <motion.div
-      ref={pillRef}
-      onPointerMove={handlePointerMove}
-      onPointerLeave={handlePointerLeave}
-      initial={shouldReduceMotion ? false : { opacity: 0, y: 14 }}
+      initial={shouldReduceMotion ? false : { opacity: 0, y: 12 }}
       animate={{ opacity: 1, y: 0 }}
       transition={
         shouldReduceMotion
@@ -91,11 +53,10 @@ function MagneticPill({
               stiffness: 340,
               damping: 26,
               mass: 0.75,
-              delay: 0.24 + index * 0.045,
+              delay: 0.22 + index * 0.04,
             }
       }
-      style={shouldReduceMotion ? undefined : { x, y }}
-      className={className}
+      className={`${shouldReduceMotion ? "" : "transition-transform duration-200 hover:-translate-y-0.5"} ${className}`.trim()}
     >
       {children}
     </motion.div>
@@ -171,7 +132,7 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
 
   return (
     <div className="relative">
-      {/* Animated toast confirmation badge (zero layout shift) */}
+      {/* Animated toast confirmation badge (zero layout shift, no blur filter) */}
       <AnimatePresence mode="wait">
         {toast && (
           <motion.div
@@ -184,14 +145,14 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
               shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }
             }
             transition={{ duration: shouldReduceMotion ? 0.01 : 0.2 }}
-            className={`pointer-events-none absolute bottom-full z-30 mb-3 inline-flex max-w-full items-center gap-2 rounded-full border px-3.5 py-1.5 font-body text-xs tracking-[0.06em] backdrop-blur-md shadow-[0_10px_30px_rgba(0,0,0,0.72),0_0_18px_rgba(255,15,57,0.2)] sm:text-[13px] ${
+            className={`pointer-events-none absolute bottom-full z-30 mb-3 inline-flex max-w-full items-center gap-2 rounded-full border bg-neutral-950/96 px-3.5 py-1.5 font-body text-xs tracking-[0.06em] shadow-[0_10px_28px_rgba(0,0,0,0.8)] sm:text-[13px] ${
               variant === "mobile"
                 ? "left-1/2 -translate-x-1/2"
                 : "left-0"
             } ${
               toast.isError
-                ? "border-amber-400/50 bg-black/90 text-amber-200"
-                : "border-[#ff0f39]/60 bg-black/90 text-rose-100"
+                ? "border-amber-400/50 text-amber-200"
+                : "border-[#ff0f39]/60 text-rose-100"
             }`}
           >
             <span
@@ -223,7 +184,7 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
           if (badge.action === "copy") {
             const isCopied = copiedId === badge.id;
             return (
-              <MagneticPill
+              <PillEntrance
                 key={badge.id}
                 index={index}
                 shouldReduceMotion={shouldReduceMotion}
@@ -248,7 +209,7 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
                   />
                   <span>{isCopied ? "✓ Copied" : badge.label}</span>
                 </button>
-              </MagneticPill>
+              </PillEntrance>
             );
           }
 
@@ -257,7 +218,7 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
 
           if (badge.action === "external") {
             return (
-              <MagneticPill
+              <PillEntrance
                 key={badge.id}
                 index={index}
                 shouldReduceMotion={shouldReduceMotion}
@@ -281,12 +242,12 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
                     ↗
                   </span>
                 </a>
-              </MagneticPill>
+              </PillEntrance>
             );
           }
 
           return (
-            <MagneticPill
+            <PillEntrance
               key={badge.id}
               index={index}
               shouldReduceMotion={shouldReduceMotion}
@@ -299,7 +260,7 @@ export function ContactBadges({ contacts, variant }: ContactBadgesProps) {
                 />
                 <span>{badge.label}</span>
               </a>
-            </MagneticPill>
+            </PillEntrance>
           );
         })}
       </nav>

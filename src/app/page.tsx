@@ -1,6 +1,6 @@
-import { PortfolioShell } from "@/components/PortfolioShell";
+import { StageOrchestrator } from "@/components/StageOrchestrator";
 import { PORTFOLIO_DATA } from "@/data/portfolio";
 
 export default function HomePage() {
-  return <PortfolioShell data={PORTFOLIO_DATA} />;
+  return <StageOrchestrator data={PORTFOLIO_DATA} />;
 }

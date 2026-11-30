@@ -2,7 +2,6 @@ import type { Metadata } from "next";
 import localFont from "next/font/local";
 import type { ReactNode } from "react";
 import { CrimsonSmokeBackground } from "@/components/background/crimson-smoke-background";
-import { RainOverlay } from "@/components/RainOverlay";
 import "./globals.css";
 
 const roguepunk = localFont({
@@ -46,7 +45,6 @@ export default function RootLayout({ children }: RootLayoutProps) {
     >
       <body className="min-h-dvh bg-transparent font-body text-[#f5f1f2] antialiased selection:bg-[#ff0f39]/40 selection:text-white">
         <CrimsonSmokeBackground />
-        <RainOverlay />
         {children}
       </body>
     </html>

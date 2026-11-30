@@ -6,11 +6,14 @@ import { motion, useReducedMotion } from "motion/react";
 
 const emptySubscribe = () => () => {};
 const LED_OVERLAY_PATH = "/avatar/avatar2-bust-leds-v2.png";
+const MAX_DPR = 1.5;
+const DISSOLVE_PARTICLE_COUNT = 18;
+const COAT_RAIN_COUNT = 15; // Total particles = 33 (<= 35 cap)
 
 interface DissolveParticle {
   x: number;
   y: number;
-  size: number; // 4..10px
+  size: number; // 4..9px
   vy: number;
   vx: number;
   alpha: number;
@@ -31,18 +34,17 @@ function createDissolveParticles(
   width: number,
   height: number,
 ): DissolveParticle[] {
-  const count = Math.max(38, Math.min(76, Math.round(width / 10)));
   const particles: DissolveParticle[] = [];
 
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < DISSOLVE_PARTICLE_COUNT; i += 1) {
     particles.push({
-      x: width * (0.06 + Math.random() * 0.88),
-      y: height * (0.34 + Math.random() * 0.66),
-      size: 4 + Math.random() * 6,
-      vy: 0.72 + Math.random() * 1.15,
-      vx: (Math.random() - 0.5) * 0.24,
-      alpha: 0.42 + Math.random() * 0.46,
-      isRed: Math.random() > 0.38,
+      x: width * (0.08 + Math.random() * 0.84),
+      y: height * (0.34 + Math.random() * 0.64),
+      size: 4 + Math.random() * 5,
+      vy: 0.72 + Math.random() * 1.1,
+      vx: (Math.random() - 0.5) * 0.22,
+      alpha: 0.42 + Math.random() * 0.44,
+      isRed: Math.random() > 0.36,
     });
   }
 
@@ -53,18 +55,17 @@ function createCoatForegroundRain(
   width: number,
   height: number,
 ): CoatRainStreak[] {
-  const count = Math.max(22, Math.min(44, Math.round(width / 16)));
   const streaks: CoatRainStreak[] = [];
 
-  for (let i = 0; i < count; i += 1) {
+  for (let i = 0; i < COAT_RAIN_COUNT; i += 1) {
     streaks.push({
-      x: width * (0.04 + Math.random() * 0.92),
+      x: width * (0.06 + Math.random() * 0.88),
       y: Math.random() * height,
-      length: 16 + Math.random() * 24,
-      speed: 3.4 + Math.random() * 2.8,
-      alpha: 0.14 + Math.random() * 0.16,
-      width: 0.85 + Math.random() * 0.55,
-      crimson: Math.random() > 0.48,
+      length: 16 + Math.random() * 22,
+      speed: 3.4 + Math.random() * 2.6,
+      alpha: 0.16 + Math.random() * 0.16,
+      width: 0.9 + Math.random() * 0.5,
+      crimson: Math.random() > 0.45,
     });
   }
 
@@ -72,14 +73,16 @@ function createCoatForegroundRain(
 }
 
 export interface AvatarDissolveProps {
-  readonly avatarPath: string;
+  readonly avatarSrc: string;
   readonly avatarAlt: string;
+  readonly isDimmed?: boolean;
   readonly className?: string;
 }
 
 export function AvatarDissolve({
-  avatarPath,
+  avatarSrc,
   avatarAlt,
+  isDimmed = false,
   className = "",
 }: AvatarDissolveProps) {
   const shouldReduceMotion = useReducedMotion();
@@ -90,6 +93,13 @@ export function AvatarDissolve({
   );
   const foregroundZoneRef = useRef<HTMLDivElement>(null);
   const foregroundCanvasRef = useRef<HTMLCanvasElement>(null);
+  const isDimmedRef = useRef(isDimmed);
+  const syncPlaybackRef = useRef<(() => void) | null>(null);
+
+  useEffect(() => {
+    isDimmedRef.current = isDimmed;
+    syncPlaybackRef.current?.();
+  }, [isDimmed]);
 
   useEffect(() => {
     const zone = foregroundZoneRef.current;
@@ -114,7 +124,7 @@ export function AvatarDissolve({
       width = Math.max(220, Math.round(rect.width));
       height = Math.max(120, Math.round(rect.height));
 
-      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      const dpr = Math.min(window.devicePixelRatio || 1, MAX_DPR);
       canvas.width = Math.round(width * dpr);
       canvas.height = Math.round(height * dpr);
       canvas.style.width = `${width}px`;
@@ -127,7 +137,7 @@ export function AvatarDissolve({
     const drawFrame = (advance: boolean) => {
       ctx.clearRect(0, 0, width, height);
 
-      // Layer 1: Faint foreground rain streaks passing over the lower edge of the coat.
+      // Layer 1: Scoped rain streaks along the coat dissolve edge (no per-frame gradient objects).
       const angleSlope = -0.2;
       ctx.lineCap = "round";
       for (const drop of coatRain) {
@@ -136,7 +146,7 @@ export function AvatarDissolve({
           drop.x += drop.speed * angleSlope;
           if (drop.y - drop.length > height) {
             drop.y = -drop.length - Math.random() * 24;
-            drop.x = width * (0.04 + Math.random() * 0.94);
+            drop.x = width * (0.06 + Math.random() * 0.88);
           }
         }
 
@@ -152,27 +162,10 @@ export function AvatarDissolve({
 
         const endX = drop.x + drop.length * angleSlope;
         const endY = drop.y + drop.length;
-        const streakGrad = ctx.createLinearGradient(
-          drop.x,
-          drop.y,
-          endX,
-          endY,
-        );
-        if (drop.crimson) {
-          streakGrad.addColorStop(0, "rgba(255, 15, 57, 0)");
-          streakGrad.addColorStop(
-            1,
-            `rgba(255, 48, 86, ${effectiveAlpha.toFixed(3)})`,
-          );
-        } else {
-          streakGrad.addColorStop(0, "rgba(255, 255, 255, 0)");
-          streakGrad.addColorStop(
-            1,
-            `rgba(248, 226, 232, ${(effectiveAlpha * 0.68).toFixed(3)})`,
-          );
-        }
 
-        ctx.strokeStyle = streakGrad;
+        ctx.strokeStyle = drop.crimson
+          ? `rgba(255, 48, 86, ${effectiveAlpha.toFixed(3)})`
+          : `rgba(248, 226, 232, ${(effectiveAlpha * 0.65).toFixed(3)})`;
         ctx.lineWidth = drop.width;
         ctx.beginPath();
         ctx.moveTo(drop.x, drop.y);
@@ -180,7 +173,7 @@ export function AvatarDissolve({
         ctx.stroke();
       }
 
-      // Layer 2: Crimson & obsidian dissolve particles drifting off the coat base.
+      // Layer 2: Crimson & obsidian dissolve embers (simulated glow via double-circle fill, zero shadowBlur).
       for (const p of particles) {
         if (advance) {
           p.y += p.vy;
@@ -203,16 +196,20 @@ export function AvatarDissolve({
         const alpha = p.alpha * verticalFade;
         if (alpha <= 0.02) continue;
 
-        ctx.beginPath();
-        ctx.arc(p.x, p.y, p.size / 2, 0, Math.PI * 2);
-
+        const radius = p.size / 2;
         if (p.isRed) {
-          ctx.fillStyle = `rgba(255, 16, 48, ${alpha.toFixed(3)})`;
-          ctx.shadowColor = "rgba(255, 15, 57, 0.8)";
-          ctx.shadowBlur = p.size * 1.25;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius * 1.85, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 15, 57, ${(alpha * 0.24).toFixed(3)})`;
+          ctx.fill();
+
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
+          ctx.fillStyle = `rgba(255, 22, 56, ${alpha.toFixed(3)})`;
           ctx.fill();
         } else {
-          ctx.shadowBlur = 0;
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, radius, 0, Math.PI * 2);
           ctx.fillStyle = `rgba(5, 1, 2, ${Math.min(0.95, alpha + 0.18).toFixed(3)})`;
           ctx.fill();
           ctx.lineWidth = 0.75;
@@ -220,68 +217,105 @@ export function AvatarDissolve({
           ctx.stroke();
         }
       }
-      ctx.shadowBlur = 0;
     };
 
-    syncSize();
-
-    const resizeObserver = new ResizeObserver(() => {
-      syncSize();
-      if (reducedMotionQuery.matches) {
-        drawFrame(false);
+    const stopLoop = () => {
+      if (animationFrameId !== 0) {
+        window.cancelAnimationFrame(animationFrameId);
+        animationFrameId = 0;
       }
-    });
-    resizeObserver.observe(zone);
+    };
 
     const startOrStopLoop = () => {
-      window.cancelAnimationFrame(animationFrameId);
+      stopLoop();
       if (reducedMotionQuery.matches) {
         drawFrame(false);
         return;
       }
+      if (document.hidden || isDimmedRef.current) {
+        return;
+      }
 
       const tick = () => {
+        if (document.hidden || isDimmedRef.current || reducedMotionQuery.matches) {
+          animationFrameId = 0;
+          return;
+        }
         drawFrame(true);
         animationFrameId = window.requestAnimationFrame(tick);
       };
       animationFrameId = window.requestAnimationFrame(tick);
     };
 
+    syncPlaybackRef.current = startOrStopLoop;
+    syncSize();
+    drawFrame(false);
+
+    const resizeObserver = new ResizeObserver(() => {
+      syncSize();
+      if (reducedMotionQuery.matches || document.hidden || isDimmedRef.current) {
+        drawFrame(false);
+      }
+    });
+    resizeObserver.observe(zone);
+
     startOrStopLoop();
+    document.addEventListener("visibilitychange", startOrStopLoop);
     reducedMotionQuery.addEventListener("change", startOrStopLoop);
 
     return () => {
-      window.cancelAnimationFrame(animationFrameId);
+      syncPlaybackRef.current = null;
+      stopLoop();
       resizeObserver.disconnect();
+      document.removeEventListener("visibilitychange", startOrStopLoop);
       reducedMotionQuery.removeEventListener("change", startOrStopLoop);
     };
   }, []);
 
+  const animateState = shouldReduceMotion
+    ? { opacity: isDimmed ? 0.22 : 1, scale: 1, x: 0 }
+    : isDimmed
+      ? { opacity: 0.22, scale: 0.92, x: 28 }
+      : { opacity: 1, scale: 1, x: 0 };
+
   return (
     <motion.div
-      initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96 }}
-      animate={{ opacity: 1, scale: 1 }}
+      initial={shouldReduceMotion ? false : { opacity: 0, scale: 0.96, x: 0 }}
+      animate={animateState}
       transition={
         shouldReduceMotion
-          ? { duration: 0 }
-          : { duration: 0.46, delay: 0.08, ease: [0.22, 1, 0.36, 1] }
+          ? { duration: 0.01 }
+          : { duration: 0.38, ease: [0.22, 1, 0.36, 1] }
       }
-      className={`relative flex h-full w-full flex-col items-center justify-start overflow-visible pt-1 select-none ${className}`.trim()}
+      className={`relative flex h-full w-full flex-col items-center justify-start overflow-visible pt-1 select-none ${
+        isDimmed ? "pointer-events-none" : ""
+      } ${className}`.trim()}
     >
-      {/* Static crimson atmospheric aura behind the silhouette */}
+      {/* Static smooth radial crimson aura behind silhouette (no CSS blur filter pass) */}
       <div
         aria-hidden="true"
-        className="pointer-events-none absolute inset-x-10 top-2 bottom-14 rounded-full bg-[radial-gradient(ellipse_at_center,rgba(255,8,28,0.28)_0%,rgba(143,11,25,0.14)_48%,transparent_76%)] blur-3xl"
+        className="pointer-events-none absolute inset-x-4 top-0 bottom-10 bg-[radial-gradient(ellipse_62%_56%_at_50%_46%,rgba(255,8,28,0.22)_0%,rgba(143,11,25,0.1)_46%,transparent_76%)]"
       />
 
-      {/* Stationary CSS mask wrapper isolates bottom fade from GPU subpixel float */}
-      <div className="avatar-dissolve-mask relative z-10 flex h-[310px] w-full items-start justify-center sm:h-[360px] lg:h-[90%] lg:min-h-0">
+      {/* Stationary CSS mask wrapper isolates bottom fade + GPU pointer parallax from float */}
+      <div
+        style={
+          shouldReduceMotion || isDimmed
+            ? undefined
+            : {
+                transform:
+                  "translate3d(var(--parallax-x, 0px), var(--parallax-y, 0px), 0)",
+                transition: "transform 120ms ease-out",
+              }
+        }
+        className="avatar-dissolve-mask relative z-10 flex h-[310px] w-full items-start justify-center sm:h-[360px] lg:h-[90%] lg:min-h-0"
+      >
         <div className="avatar-breathe relative aspect-[1189/1320] h-full max-w-full">
           {isHydrated && (
             <>
               {/* Native-resolution cropped Avatar2 bust */}
               <Image
-                src={avatarPath}
+                src={avatarSrc}
                 alt={avatarAlt}
                 fill
                 priority
@@ -323,7 +357,7 @@ export function AvatarDissolve({
                 style={{ left: "35.69%", top: "20.11%" }}
                 className="avatar-eye-breathe pointer-events-none absolute h-[11%] w-[12%] mix-blend-screen"
               >
-                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(255,6,28,0.94)_0%,rgba(217,0,24,0.44)_44%,transparent_74%)] blur-[3px]" />
+                <div className="absolute inset-0 rounded-full bg-[radial-gradient(circle,rgba(255,6,28,0.88)_0%,rgba(217,0,24,0.36)_46%,transparent_76%)]" />
                 <div className="absolute top-1/2 left-1/2 h-[32%] w-[32%] -translate-x-1/2 -translate-y-1/2 rounded-full bg-[radial-gradient(circle,#fff0f2_0%,#ff0820_55%,transparent_100%)]" />
               </div>
             </>
@@ -331,7 +365,7 @@ export function AvatarDissolve({
         </div>
       </div>
 
-      {/* Foreground rain streaks passing over the lower coat edge + dissolve embers */}
+      {/* Scoped right-side avatar dissolve rain/ember canvas */}
       <div
         ref={foregroundZoneRef}
         aria-hidden="true"

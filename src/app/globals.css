@@ -130,10 +130,47 @@ body {
   animation: avatar-eye-breathe 2.9s cubic-bezier(0.37, 0, 0.63, 1) infinite;
 }
 
+@keyframes crimson-smoke-breathe {
+  0%,
+  100% {
+    opacity: 0.72;
+    transform: translate3d(0, 0, 0) scale3d(1, 1, 1);
+  }
+  50% {
+    opacity: 1;
+    transform: translate3d(0, 0, 0) scale3d(1.03, 1.03, 1);
+  }
+}
+
+.crimson-smoke-breathe {
+  will-change: transform, opacity;
+  animation: crimson-smoke-breathe 9s cubic-bezier(0.37, 0, 0.63, 1) infinite;
+}
+
 @media (prefers-reduced-motion: reduce) {
   .avatar-breathe,
   .avatar-led-wave,
-  .avatar-eye-breathe {
+  .avatar-eye-breathe,
+  .crimson-smoke-breathe {
     animation: none;
   }
+}
+
+.case-study-scroll {
+  scrollbar-width: thin;
+  scrollbar-color: rgba(255, 15, 57, 0.45) rgba(255, 255, 255, 0.04);
+}
+
+.case-study-scroll::-webkit-scrollbar {
+  width: 6px;
+}
+
+.case-study-scroll::-webkit-scrollbar-track {
+  background: rgba(255, 255, 255, 0.03);
+  border-radius: 9999px;
+}
+
+.case-study-scroll::-webkit-scrollbar-thumb {
+  background: rgba(255, 15, 57, 0.42);
+  border-radius: 9999px;
 }
