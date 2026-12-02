@@ -1,7 +1,7 @@
 import { ImageResponse } from "next/og";
 
 export const alt =
-  "NSR — Navneet Skanda R | Full-Stack Web Engineer & Cybersecurity";
+  "NSR: Navneet Skanda R | Full-Stack Web Engineer & Cybersecurity";
 export const size = {
   width: 1200,
   height: 630,
@@ -52,7 +52,7 @@ export default function OpenGraphImage() {
               textTransform: "uppercase",
             }}
           >
-            STAGE // V4.0
+            PORTFOLIO
           </span>
         </div>
 
@@ -104,7 +104,7 @@ export default function OpenGraphImage() {
           }}
         >
           <span>QUALITY OVER TIME, SPEED, AND QUANTITY</span>
-          <span style={{ color: "#ff4d6d" }}>BENGALURU // IN</span>
+          <span style={{ color: "#ff4d6d" }}>BENGALURU, IN</span>
         </div>
       </div>
     ),

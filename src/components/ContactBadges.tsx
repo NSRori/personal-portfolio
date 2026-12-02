@@ -27,7 +27,26 @@ const MOBILE_STAGGER_OFFSETS = [
 ] as const;
 
 const PILL_CLASS =
-  "group/pill inline-flex items-center gap-2 whitespace-nowrap rounded-full border border-white/25 bg-neutral-950/92 px-4 py-2 font-body text-[14px] tracking-[0.06em] text-neutral-100 transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-[#ff0f39] hover:bg-[#ff0f39]/18 hover:text-white hover:shadow-[0_0_20px_rgba(255,15,57,0.36)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:px-5 sm:py-2.5 sm:text-[15px] lg:gap-1.5 lg:px-3 lg:py-2 lg:text-[13.5px] xl:gap-2 xl:px-3.5 xl:py-2 xl:text-[14.5px]";
+  "group/pill inline-flex items-center gap-2 whitespace-nowrap rounded-lg border border-white/25 bg-neutral-950/92 px-4 py-2 font-sans text-[14px] tracking-[0.04em] text-neutral-100 transition-[border-color,background-color,color,box-shadow] duration-200 hover:border-[#ff0f39] hover:bg-[#ff0f39]/18 hover:text-white hover:shadow-[0_0_20px_rgba(255,15,57,0.36)] focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] sm:px-5 sm:py-2.5 sm:text-[15px] lg:gap-1.5 lg:px-3 lg:py-1.5 lg:text-[13px] xl:gap-2 xl:px-3.5 xl:py-2 xl:text-[13.5px]";
+
+function CheckIcon() {
+  return (
+    <svg
+      aria-hidden="true"
+      viewBox="0 0 16 16"
+      fill="none"
+      className="h-3.5 w-3.5 shrink-0"
+    >
+      <path
+        d="M3.5 8.5L6.5 11.5L12.5 4.5"
+        stroke="currentColor"
+        strokeWidth="1.8"
+        strokeLinecap="round"
+        strokeLinejoin="round"
+      />
+    </svg>
+  );
+}
 
 interface PillEntranceProps {
   readonly index: number;
@@ -150,7 +169,7 @@ export function ContactBadges({
               shouldReduceMotion ? { opacity: 0 } : { opacity: 0, y: 4, scale: 0.97 }
             }
             transition={{ duration: shouldReduceMotion ? 0.01 : 0.2 }}
-            className={`pointer-events-none absolute bottom-full z-30 mb-3 inline-flex max-w-full items-center gap-2 rounded-full border bg-neutral-950/96 px-3.5 py-1.5 font-body text-xs tracking-[0.06em] shadow-[0_10px_28px_rgba(0,0,0,0.8)] sm:text-[13px] ${
+            className={`pointer-events-none absolute bottom-full z-30 mb-3 inline-flex max-w-full items-center gap-2 rounded-full border bg-neutral-950/96 px-3.5 py-1.5 font-sans text-xs tracking-[0.04em] shadow-[0_10px_28px_rgba(0,0,0,0.8)] sm:text-[13px] ${
               variant === "mobile"
                 ? "left-1/2 -translate-x-1/2"
                 : "left-0"
@@ -199,14 +218,16 @@ export function ContactBadges({
                   onClick={() => onOpenInquiry?.()}
                   className={`${PILL_CLASS} cursor-pointer`}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[#ff0f39] transition-shadow duration-200 group-hover/pill:shadow-[0_0_10px_#ff0f39]"
-                  />
+                  {variant === "mobile" && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full bg-[#ff0f39] transition-shadow duration-200 group-hover/pill:shadow-[0_0_10px_#ff0f39]"
+                    />
+                  )}
                   <span>{badge.label}</span>
                   <span
                     aria-hidden="true"
-                    className="text-white/60 transition-transform duration-200 group-hover/pill:translate-x-0.5 group-hover/pill:text-white"
+                    className="text-neutral-400 transition-transform duration-200 group-hover/pill:translate-x-0.5 group-hover/pill:text-white"
                   >
                     →
                   </span>
@@ -233,15 +254,26 @@ export function ContactBadges({
                       : ""
                   }`.trim()}
                 >
-                  <span
-                    aria-hidden="true"
-                    className={`h-2 w-2 rounded-full transition-shadow duration-200 ${
-                      isCopied
-                        ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]"
-                        : "bg-[#ff0f39] group-hover/pill:shadow-[0_0_10px_#ff0f39]"
-                    }`}
-                  />
-                  <span>{isCopied ? "✓ Copied" : badge.label}</span>
+                  {variant === "mobile" && (
+                    <span
+                      aria-hidden="true"
+                      className={`h-2 w-2 rounded-full transition-shadow duration-200 ${
+                        isCopied
+                          ? "bg-emerald-400 shadow-[0_0_10px_rgba(52,211,153,0.9)]"
+                          : "bg-[#ff0f39] group-hover/pill:shadow-[0_0_10px_#ff0f39]"
+                      }`}
+                    />
+                  )}
+                  <span className="inline-flex items-center gap-1.5">
+                    {isCopied ? (
+                      <>
+                        <CheckIcon />
+                        <span>Copied</span>
+                      </>
+                    ) : (
+                      badge.label
+                    )}
+                  </span>
                 </button>
               </PillEntrance>
             );
@@ -264,14 +296,16 @@ export function ContactBadges({
                   rel="noopener noreferrer"
                   className={PILL_CLASS}
                 >
-                  <span
-                    aria-hidden="true"
-                    className="h-2 w-2 rounded-full bg-[#ff0f39] transition-shadow duration-200 group-hover/pill:shadow-[0_0_10px_#ff0f39]"
-                  />
+                  {variant === "mobile" && (
+                    <span
+                      aria-hidden="true"
+                      className="h-2 w-2 rounded-full bg-[#ff0f39] transition-shadow duration-200 group-hover/pill:shadow-[0_0_10px_#ff0f39]"
+                    />
+                  )}
                   <span>{badge.label}</span>
                   <span
                     aria-hidden="true"
-                    className="text-white/60 transition-transform duration-200 group-hover/pill:translate-x-0.5 group-hover/pill:-translate-y-0.5 group-hover/pill:text-white"
+                    className="text-neutral-400 transition-transform duration-200 group-hover/pill:translate-x-0.5 group-hover/pill:-translate-y-0.5 group-hover/pill:text-white"
                   >
                     ↗
                   </span>
@@ -288,10 +322,12 @@ export function ContactBadges({
               className={staggerClass}
             >
               <a href={safeHref} className={PILL_CLASS}>
-                <span
-                  aria-hidden="true"
-                  className="h-2 w-2 rounded-full bg-[#ff0f39] transition-shadow duration-200 group-hover/pill:shadow-[0_0_10px_#ff0f39]"
-                />
+                {variant === "mobile" && (
+                  <span
+                    aria-hidden="true"
+                    className="h-2 w-2 rounded-full bg-[#ff0f39] transition-shadow duration-200 group-hover/pill:shadow-[0_0_10px_#ff0f39]"
+                  />
+                )}
                 <span>{badge.label}</span>
               </a>
             </PillEntrance>

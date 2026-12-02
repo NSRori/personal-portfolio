@@ -3,7 +3,7 @@
 import { useState } from "react";
 
 interface BlueprintNode {
-  readonly id: "orchestrator" | "layout-id" | "avatar-canvas";
+  readonly id: "state-controller" | "in-place-morph" | "avatar-canvas";
   readonly step: string;
   readonly label: string;
   readonly summary: string;
@@ -14,40 +14,40 @@ interface BlueprintNode {
 const BLUEPRINT_NODES: readonly [BlueprintNode, BlueprintNode, BlueprintNode] =
   [
   {
-    id: "orchestrator",
+    id: "state-controller",
     step: "01",
-    label: "StageOrchestrator",
-    summary: "State & Shortcuts",
+    label: "State Controller",
+    summary: "Views & Shortcuts",
     detail:
-      "Coordinates Overview / Services / Q&A tabs, carousel index clamping, FCI modal pre-selection, Cmd/Ctrl+K palette, and Escape dismissal via a deterministic reducer.",
+      "Coordinates Overview, Services, and Q&A tabs, project inspection, inquiry pre-selection, Cmd/Ctrl+K palette, and Escape dismissal.",
     x: 20,
   },
   {
-    id: "layout-id",
+    id: "in-place-morph",
     step: "02",
-    label: "Motion LayoutId",
-    summary: "Option A Stage Morph",
+    label: "In-Place Morph",
+    summary: "Shared Layout Frame",
     detail:
-      "Shares layoutId across active project card and CaseStudyStage so panels morph smoothly in-place on GPU transforms instead of triggering heavy route swaps.",
+      "Expands the selected project card directly into the case-study panel on GPU transforms instead of triggering heavy full-page route swaps.",
     x: 226,
   },
   {
     id: "avatar-canvas",
     step: "03",
-    label: "Avatar Canvas",
+    label: "Budgeted Canvas",
     summary: "Scoped 60fps Engine",
     detail:
-      "Caps DPR at 1.5 and total particles at <= 35 inside the dissolve zone, pausing immediately on hidden tabs, open case studies, or prefers-reduced-motion.",
+      "Caps pixel ratio at 1.5 and total particles at 35 inside the portrait edge, pausing immediately on hidden tabs, open case studies, or reduced motion.",
     x: 432,
   },
 ] as const;
 
 /**
- * B4 Interactive SVG Architecture Blueprint rendered inside Project 01's Case Study.
+ * Interactive SVG System Architecture Diagram rendered inside Project 01's Case Study.
  */
 export function ProjectArchitectureDiagram() {
   const [activeNodeId, setActiveNodeId] =
-    useState<BlueprintNode["id"]>("orchestrator");
+    useState<BlueprintNode["id"]>("state-controller");
 
   const activeNode =
     BLUEPRINT_NODES.find((node) => node.id === activeNodeId) ??
@@ -59,10 +59,10 @@ export function ProjectArchitectureDiagram() {
       className="rounded-xl border border-white/12 bg-white/[0.025] p-4 sm:p-5"
     >
       <div className="mb-3 flex flex-wrap items-center justify-between gap-2">
-        <h3 className="font-mono text-[14px] tracking-[0.16em] text-[#ff4d6d] uppercase">
-          03 // Interactive Architecture Blueprint
+        <h3 className="font-mono text-[14px] tracking-[0.14em] text-[#ff4d6d] uppercase">
+          System Architecture
         </h3>
-        <span className="font-mono text-[12.5px] tracking-[0.12em] text-neutral-400 uppercase">
+        <span className="font-mono text-[12px] tracking-[0.1em] text-neutral-300 uppercase">
           Hover or focus node
         </span>
       </div>
@@ -71,7 +71,7 @@ export function ProjectArchitectureDiagram() {
         <svg
           viewBox="0 0 640 124"
           role="img"
-          aria-label="Data flow from StageOrchestrator to Motion LayoutId to Avatar Canvas"
+          aria-label="Data flow from State Controller to In-Place Morph to Budgeted Canvas"
           className="h-auto w-full min-w-[460px]"
         >
           {/* Connector lines */}
@@ -126,10 +126,10 @@ export function ProjectArchitectureDiagram() {
                 <text
                   x={node.x + 14}
                   y="36"
-                  fill={isActive ? "#ff4d6d" : "#a3a3a3"}
-                  fontSize="10"
-                  fontFamily="ui-monospace, SFMono-Regular, Menlo, monospace"
-                  letterSpacing="1.6"
+                  fill={isActive ? "#ff4d6d" : "#d4d4d8"}
+                  fontSize="11"
+                  fontFamily="var(--font-mono), ui-monospace, SFMono-Regular, Menlo, monospace"
+                  letterSpacing="1.4"
                 >
                   NODE {node.step}
                 </text>
@@ -139,7 +139,7 @@ export function ProjectArchitectureDiagram() {
                   fill="#ffffff"
                   fontSize="13.5"
                   fontWeight="700"
-                  fontFamily="ui-sans-serif, system-ui, sans-serif"
+                  fontFamily="var(--font-sans), ui-sans-serif, system-ui, sans-serif"
                 >
                   {node.label}
                 </text>
@@ -147,8 +147,8 @@ export function ProjectArchitectureDiagram() {
                   x={node.x + 14}
                   y="80"
                   fill="#d4d4d8"
-                  fontSize="11"
-                  fontFamily="ui-sans-serif, system-ui, sans-serif"
+                  fontSize="11.5"
+                  fontFamily="var(--font-sans), ui-sans-serif, system-ui, sans-serif"
                 >
                   {node.summary}
                 </text>
@@ -159,8 +159,8 @@ export function ProjectArchitectureDiagram() {
       </div>
 
       <div className="mt-2 rounded-lg border border-white/10 bg-neutral-950/85 px-4 py-3">
-        <p className="font-mono text-[13px] tracking-[0.14em] text-[#ff4d6d] uppercase">
-          {activeNode.label} {"//"} Responsibility
+        <p className="font-mono text-[13px] tracking-[0.12em] text-[#ff4d6d] uppercase">
+          {activeNode.label}: Role
         </p>
         <p className="mt-1.5 font-sans text-[16px] leading-relaxed text-neutral-200">
           {activeNode.detail}

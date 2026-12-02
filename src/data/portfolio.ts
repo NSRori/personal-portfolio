@@ -85,13 +85,6 @@ export const FCI_TIMELINE_OPTIONS = [
   "Flexible",
 ] as const;
 
-export const FCI_BUDGET_OPTIONS = [
-  "< $500",
-  "$500 – $1.5k",
-  "$1.5k – $3k+",
-  "Let's Scope",
-] as const;
-
 const ALLOWED_PROTOCOLS = new Set(["https:", "mailto:"]);
 
 export const CASE_STUDY_FALLBACKS = {
@@ -104,13 +97,13 @@ export const CASE_STUDY_FALLBACKS = {
 export const DEFAULT_PROFILE: ProfileData = {
   brand: "NSR",
   name: "Navneet Skanda R",
-  heading: "About Me:",
+  heading: "About Me",
   tagline: "FULL-STACK WEB ENGINEER  •  CYBERSECURITY  •  UI ARCHITECTURE",
   bioParagraphs: [
-    "I’m Navneet Skanda R (NSR), a Computer Science & Engineering (Cybersecurity) undergraduate at RNSIT in Bengaluru. I build custom web applications and interactive sites engineered around a strict quality over quantity, speed, and time philosophy—pushing back against generic, uninspected AI-slop templates with deliberate design and spec-driven execution.",
-    "Across full-stack web development, offensive security, and Linux systems, I work with TypeScript, JavaScript, Python, C/C++, SQL, and Bash—shipping fast, offline-capable Next.js, React, and Tailwind CSS interfaces backed by secure API design, OWASP hardening, and performance budgets tuned for real-world hardware.",
+    "I’m Navneet Skanda R (NSR), a Computer Science & Engineering (Cybersecurity) undergraduate at RNSIT in Bengaluru. I build custom web applications and interactive sites with a focus on quality over speed. Every layout, animation, and security boundary is deliberate rather than pulled from a generic template.",
+    "Across full-stack web development, security, and Linux systems, I work with TypeScript, JavaScript, Python, C/C++, SQL, and Bash, shipping fast Next.js and Tailwind CSS interfaces backed by clean APIs, input validation, and performance tuned for integrated-GPU hardware.",
   ],
-  bio: "I’m Navneet Skanda R (NSR), a Computer Science & Engineering (Cybersecurity) undergraduate at RNSIT in Bengaluru. I build custom web applications and interactive sites engineered around a strict quality over quantity, speed, and time philosophy—pushing back against generic, uninspected AI-slop templates with deliberate design and spec-driven execution.",
+  bio: "I’m Navneet Skanda R (NSR), a Computer Science & Engineering (Cybersecurity) undergraduate at RNSIT in Bengaluru. I build custom web applications and interactive sites with a focus on quality over speed. Every layout, animation, and security boundary is deliberate rather than pulled from a generic template.",
   directEmail: "navneetskandar_pro@proton.me",
   avatarSrc: "/avatar/avatar2-bust-v2.png",
   avatarAlt: "NSR cyberpunk hunter avatar in crimson and obsidian attire",
@@ -153,7 +146,8 @@ export function sanitizeSafeUrl(rawUrl?: string): string | undefined {
       return undefined;
     }
     return parsed.href;
-  } catch {
+  } catch (error) {
+    void error;
     return undefined;
   }
 }
@@ -287,10 +281,10 @@ const RAW_PROJECTS: readonly ProjectItem[] = [
     kind: "cta",
     indexLabel: "CTA 01",
     badgeLabel: "AVAILABLE FOR WORK",
-    title: "WORK WITH ME // WEB",
+    title: "Custom Websites & UI",
     status: "Live",
     summary:
-      "Need a high-craft landing page, interactive brand showcase, or custom web interface that stands apart from generic templates? Let's scope and ship it.",
+      "Need a sharp landing page, interactive brand showcase, or custom web interface built without template bloat? Let's scope it.",
     tags: ["Custom UI", "Next.js", "60fps Motion", "Responsive"],
     ctaService: "Custom Website",
   },
@@ -299,20 +293,19 @@ const RAW_PROJECTS: readonly ProjectItem[] = [
     kind: "project",
     indexLabel: "PROJECT 01",
     badgeLabel: "PROJECT 01",
-    title: "NSR // SPATIAL STAGE",
+    title: "NSR Spatial Stage",
     status: "Live",
     summary:
-      "This portfolio itself — a single-viewport spatial proof-of-work stage built with Next.js, Motion container transforms, a Rougepunk slot-machine motto reel, and GPU-budgeted canvas atmosphere.",
+      "A single-viewport portfolio built with Next.js, shared-layout Motion transitions, a custom display motto reel, and a GPU-budgeted atmospheric canvas.",
     problem:
-      "Most developer portfolios rely on bloated 3D templates that stutter on integrated GPUs or generic AI-generated grids that fail to stand out to technical clients.",
+      "Developer portfolios often ship bloated 3D templates that stutter on integrated GPUs, or multi-page grids that bury the actual engineering.",
     architecture:
-      "Built using Spec-Driven Development (SDD) with a state-orchestrated spatial layout. Shared-element Motion transitions morph cards in place while a scoped 2D canvas and static grain layer preserve 60fps performance on mid-range hardware.",
+      "Designed as a single-screen layout that expands project cards in place without full-page reloads. Atmospheric particle counts and pixel ratio are capped so animations stay smooth at 60fps on everyday laptops.",
     tags: [
       "Next.js",
       "TypeScript",
       "Tailwind CSS",
       "Motion",
-      "SDD",
       "Security Hardened",
     ],
     repoUrl: "https://github.com/NSRori/personal-portfolio",
@@ -321,13 +314,13 @@ const RAW_PROJECTS: readonly ProjectItem[] = [
     id: "cta-fullstack-mvp",
     kind: "cta",
     indexLabel: "CTA 02",
-    badgeLabel: "CLIENT INQUIRIES",
-    title: "WORK WITH ME // APPS",
+    badgeLabel: "AUDIT & AVAILABILITY",
+    title: "Full-Stack Apps & Audits",
     status: "Live",
     summary:
-      "Building a full-stack web application, internal tool, or need a performance and security audit on an existing frontend? Start a project brief in 30 seconds.",
-    tags: ["Full-Stack MVP", "TypeScript", "API & Auth", "OWASP Audit"],
-    ctaService: "Full-Stack MVP",
+      "Building a web application or dealing with slow renders, layout bugs, or unhardened endpoints on an existing codebase? Request an audit or build slot.",
+    tags: ["Full-Stack MVP", "TypeScript", "API & Auth", "Security Audit"],
+    ctaService: "Audit & Polish",
   },
 ];
 
@@ -365,7 +358,7 @@ const RAW_SERVICES: readonly ServiceOffering[] = [
     title: "Custom Interactive Websites & Landing Pages",
     tagline: "High-craft brand showcases & conversion-focused frontends",
     description:
-      "Bespoke, responsive websites engineered in Next.js, Tailwind CSS, and Motion—designed with strong visual identity, fast load times, and zero bloated page-builder themes.",
+      "Bespoke, responsive websites engineered in Next.js, Tailwind CSS, and Motion, designed with strong visual identity, fast load times, and zero page-builder themes.",
     deliverables: [
       "Custom Art Direction & UI",
       "Responsive Desktop & Mobile",
@@ -380,12 +373,12 @@ const RAW_SERVICES: readonly ServiceOffering[] = [
     title: "Full-Stack Web Applications & MVPs",
     tagline: "End-to-end product engineering from spec to deployment",
     description:
-      "Scalable web apps, dashboards, and offline-capable PWAs built with TypeScript, React/Next.js, and structured databases—complete with clean authentication and input validation.",
+      "Scalable web apps, dashboards, and offline-capable PWAs built with TypeScript, React/Next.js, and structured databases, complete with clean authentication and input validation.",
     deliverables: [
       "Written Technical Spec",
       "Frontend + API + Database",
       "Auth & Role Security",
-      "Clean Git Handover",
+      "Clean Repository Handover",
     ],
     fciService: "Full-Stack MVP",
   },
@@ -393,14 +386,14 @@ const RAW_SERVICES: readonly ServiceOffering[] = [
     id: "service-audit-polish",
     indexLabel: "03",
     title: "Frontend Polish, Performance & Security Audits",
-    tagline: "Turning sluggish or unpolished builds into 60fps, hardened apps",
+    tagline: "Turning sluggish builds into 60fps, hardened web apps",
     description:
-      "Targeted refactoring for slow, laggy, or AI-generated codebases—eliminating frame drops, layout bugs, accessibility gaps, and common OWASP security vulnerabilities.",
+      "Targeted refactoring for slow or unpolished codebases, eliminating frame drops, layout bugs, accessibility gaps, and common OWASP security issues.",
     deliverables: [
       "60fps GPU & Lighthouse Audit",
       "Responsive & UI Cleanup",
-      "CSP & OWASP Hardening",
-      "Actionable Fix Report",
+      "CSP & Security Hardening",
+      "Prioritized Fix Report",
     ],
     fciService: "Audit & Polish",
   },
@@ -410,30 +403,30 @@ const RAW_FAQS: readonly FaqItem[] = [
   {
     id: "faq-process-timeline",
     indexLabel: "Q1",
-    question: "How do you work, and how long does a project take?",
+    question: "How do you scope and ship a project?",
     answer:
-      "Every build starts with a clear written specification locking down scope, pages, and deliverables before code is written. A custom interactive website typically takes 5–10 days; full-stack MVPs take 2–4 weeks with milestone previews along the way.",
+      "Every build starts with a short written specification locking down pages, core flows, and deliverables before implementation begins. Custom websites generally ship within 5–10 days, while full-stack MVPs run 2–4 weeks with regular preview links.",
   },
   {
     id: "faq-custom-vs-templates",
     indexLabel: "Q2",
-    question: "Do you use templates or build from scratch?",
+    question: "How is this different from a template or page-builder build?",
     answer:
-      "Everything is custom-built in Next.js and TypeScript tailored to your exact brand and goals—never a recycled template or uninspected AI-slop theme.",
+      "Layouts, motion, and API boundaries are written directly in Next.js and TypeScript around your content and constraints, with no bloated theme plugins or recycled landing-page clones.",
   },
   {
     id: "faq-performance",
     indexLabel: "Q3",
-    question: "Will my website run smoothly on mobile phones and older laptops?",
+    question: "Will the site run smoothly on mobile phones and older laptops?",
     answer:
-      "Yes. Every interface is tested across mobile and desktop viewports and performance-budgeted to run smoothly on integrated graphics and everyday devices.",
+      "Yes. Every interface is tested across mobile and desktop viewports and tuned on integrated graphics so animations stay responsive without draining battery.",
   },
   {
     id: "faq-getting-started",
     indexLabel: "Q4",
-    question: "What do you need from me to get started?",
+    question: "What should I share when starting a brief?",
     answer:
-      "Just your core goal, any rough notes or brand assets you already have, and a quick brief via the inquiry form—I handle architecture, UI engineering, security headers, and deployment.",
+      "Share your goal, target audience, any existing links or brand assets, and your preferred timeline and budget range. I handle architecture, UI engineering, security headers, and deployment.",
   },
 ];
 

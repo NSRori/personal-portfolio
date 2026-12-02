@@ -3,6 +3,8 @@
 import { useState } from "react";
 import { motion } from "motion/react";
 import { MottoReel } from "@/components/MottoReel";
+import { useDecryptReveal } from "@/hooks/useDecryptReveal";
+import { useIsDesktop } from "@/hooks/useStageInteractions";
 import type {
   FaqItem,
   FciServiceType,
@@ -35,9 +37,50 @@ const TAB_ITEMS: readonly { readonly id: EditorialTab; readonly label: string }[
     { id: "qa", label: "Q&A" },
   ] as const;
 
+function DecryptParagraph({
+  text,
+  enabled,
+  reducedMotion,
+  durationMs,
+}: {
+  readonly text: string;
+  readonly enabled: boolean;
+  readonly reducedMotion: boolean;
+  readonly durationMs: number;
+}) {
+  const { text: revealedText, isRevealing } = useDecryptReveal(text, {
+    enabled,
+    reducedMotion,
+    durationMs,
+  });
+
+  if (!enabled || reducedMotion) {
+    return <p>{text}</p>;
+  }
+
+  return (
+    <p className="relative">
+      <span className="sr-only">{text}</span>
+      {/* Invisible settled text locks exact line-wrap height to prevent layout shift */}
+      <span aria-hidden="true" className="invisible select-none">
+        {text}
+      </span>
+      <span
+        aria-hidden="true"
+        className={`absolute inset-0 font-sans ${
+          isRevealing ? "tabular-nums text-neutral-100" : ""
+        }`}
+      >
+        {revealedText}
+      </span>
+    </p>
+  );
+}
+
 /**
- * Left/center editorial stage views: Overview (About Me + MottoReel + Stage Index),
- * Services (3 core offerings), and Client Q&A (4 FAQs) with WCAG AA body contrast.
+ * Left editorial stage views: Overview (About Me + Stage Index),
+ * Services (3 offerings), and Client Q&A (4 FAQs) with WCAG AA body contrast.
+ * On mobile (`< 1024px`), renders the inline tab switcher and MottoReel per v4.
  */
 export function EditorialViews({
   activeTab,
@@ -54,11 +97,12 @@ export function EditorialViews({
   onOpenInquiry,
 }: EditorialViewsProps) {
   const [openFaqId, setOpenFaqId] = useState<string>(faqs[0]?.id ?? "");
+  const isDesktop = useIsDesktop(false);
 
   return (
-    <div className="flex min-h-0 flex-1 flex-col justify-between gap-4 lg:px-10 lg:py-4 xl:px-14 xl:py-6">
-      {/* Stage Mode Switcher (Overview | Services | Q&A) */}
-      <div className="flex shrink-0 items-center justify-between gap-3">
+    <div className="flex min-h-0 flex-1 flex-col justify-between gap-4 lg:px-6 lg:py-5 xl:px-8 xl:py-6">
+      {/* Mobile-only Stage Mode Switcher (Desktop v5 places this in Top Chrome) */}
+      <div className="flex shrink-0 items-center justify-between gap-3 lg:hidden">
         <div
           role="tablist"
           aria-label="Portfolio information views"
@@ -73,7 +117,7 @@ export function EditorialViews({
                 role="tab"
                 aria-selected={isSelected}
                 onClick={() => onChangeTab(tab.id)}
-                className={`cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-[14px] tracking-[0.12em] uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
+                className={`cursor-pointer rounded-full px-3.5 py-1.5 font-mono text-[13px] tracking-[0.1em] uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
                   isSelected
                     ? "bg-[#ff0f39]/25 text-white shadow-[0_0_12px_rgba(255,15,57,0.28)]"
                     : "text-neutral-300 hover:text-white"
@@ -85,21 +129,21 @@ export function EditorialViews({
           })}
         </div>
 
-        <span className="hidden font-mono text-[13px] tracking-[0.18em] text-neutral-400 uppercase sm:inline">
+        <span className="hidden font-mono text-[12px] tracking-[0.14em] text-neutral-300 uppercase sm:inline">
           {activeTab === "overview"
-            ? "Identity // Brief"
+            ? "Profile"
             : activeTab === "services"
               ? `${services.length} Offerings`
-              : `${faqs.length} Client Answers`}
+              : `${faqs.length} Answers`}
         </span>
       </div>
 
       {/* Active Editorial Panel */}
       {activeTab === "overview" && (
         <div className="case-study-scroll flex min-h-0 flex-1 flex-col justify-between gap-4 lg:overflow-y-auto lg:pr-1">
-          <div className="space-y-2.5">
+          <div className="space-y-3">
             {profile.tagline && (
-              <p className="font-mono text-[13px] tracking-[0.14em] text-[#ff4d6d] uppercase sm:text-[14px]">
+              <p className="font-mono text-[11.5px] tracking-[0.12em] text-[#ff4d6d] uppercase sm:text-[12.5px]">
                 {profile.tagline}
               </p>
             )}
@@ -112,7 +156,7 @@ export function EditorialViews({
                   ? { duration: 0 }
                   : { duration: 0.36, delay: 0.05, ease: [0.22, 1, 0.36, 1] }
               }
-              className="font-heading text-3xl font-bold tracking-[0.1em] text-white uppercase sm:text-4xl lg:text-[2.6rem] lg:leading-[1.04] xl:text-[3.2rem]"
+              className="font-sans text-3xl font-bold tracking-[0.02em] text-white sm:text-4xl lg:text-[2.1rem] lg:leading-[1.08] xl:text-[2.5rem]"
             >
               {profile.heading}
             </motion.h1>
@@ -125,15 +169,21 @@ export function EditorialViews({
                   ? { duration: 0 }
                   : { duration: 0.34, delay: 0.14, ease: [0.22, 1, 0.36, 1] }
               }
-              className="max-w-prose space-y-2.5 font-sans text-[16px] leading-relaxed text-neutral-200 sm:text-[17px] lg:text-[17px] xl:text-[18px]"
+              className="max-w-prose space-y-2.5 font-sans text-[15.5px] leading-relaxed text-neutral-200 sm:text-[16.5px] lg:text-[15px] xl:text-[16px]"
             >
               {profile.bioParagraphs.map((paragraph, idx) => (
-                <p key={idx}>{paragraph}</p>
+                <DecryptParagraph
+                  key={idx}
+                  text={paragraph}
+                  enabled={isDesktop}
+                  reducedMotion={shouldReduceMotion}
+                  durationMs={1350 + idx * 120}
+                />
               ))}
             </motion.div>
 
-            {/* Rougepunk Slot-Machine Motto Reel */}
-            <div className="pt-1.5">
+            {/* Mobile-only Rougepunk Slot-Machine Motto Reel (Desktop places this on Avatar chest) */}
+            <div className="pt-1.5 lg:hidden">
               <div className="inline-flex items-center border-l-2 border-[#ff0f39]/80 pl-3.5">
                 <MottoReel
                   isPaused={isReelPaused}
@@ -143,16 +193,12 @@ export function EditorialViews({
             </div>
           </div>
 
-          {/* Desktop Center-Left Stage Index Anchor */}
+          {/* Desktop Left Column Stage Index Anchor */}
           {projects.length > 0 && (
             <nav aria-label="Project stage index" className="hidden lg:block">
-              <div className="mb-1.5 flex items-center justify-between border-b border-white/10 pb-1">
-                <span className="font-mono text-[12.5px] tracking-[0.18em] text-neutral-400 uppercase">
-                  Stage Index // Inspect
-                </span>
-                <span className="font-mono text-[12.5px] tracking-[0.16em] text-neutral-400 uppercase">
-                  {String(activeIndex + 1).padStart(2, "0")} /{" "}
-                  {String(projects.length).padStart(2, "0")}
+              <div className="mb-1.5 flex items-center justify-between border-b border-white/12 pb-1.5">
+                <span className="font-mono text-[11.5px] tracking-[0.16em] text-neutral-300 uppercase">
+                  Stage Index
                 </span>
               </div>
 
@@ -172,28 +218,30 @@ export function EditorialViews({
                             onInspectProject(item.id);
                           }
                         }}
-                        className={`group/idx flex w-full cursor-pointer items-center justify-between rounded-lg border px-3 py-1.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
-                          isExpanded || isCurrent
-                            ? "border-[#ff0f39]/45 bg-[#ff0f39]/12 text-white"
-                            : "border-transparent bg-transparent text-neutral-200 hover:border-white/15 hover:bg-white/[0.04] hover:text-white"
+                        className={`group/idx flex w-full cursor-pointer items-center justify-between rounded-md border px-2.5 py-1.5 text-left transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
+                          isExpanded
+                            ? "border-[#ff0f39]/55 bg-[#ff0f39]/14 text-white"
+                            : isCurrent
+                              ? "border-white/18 bg-white/[0.04] text-white"
+                              : "border-transparent bg-transparent text-neutral-200 hover:border-white/15 hover:bg-white/[0.04] hover:text-white"
                         }`}
                       >
-                        <span className="flex min-w-0 items-center gap-2.5">
+                        <span className="flex min-w-0 items-center gap-2">
                           <span
-                            className={`shrink-0 font-mono text-[12.5px] tracking-[0.12em] uppercase ${
+                            className={`shrink-0 font-mono text-[11.5px] tracking-[0.1em] uppercase ${
                               isExpanded || isCurrent
                                 ? "text-[#ff4d6d]"
-                                : "text-neutral-400 group-hover/idx:text-neutral-200"
+                                : "text-neutral-300 group-hover/idx:text-white"
                             }`}
                           >
                             {item.indexLabel}
                           </span>
-                          <span className="truncate font-sans text-[15px] font-medium">
+                          <span className="truncate font-sans text-[14px] font-medium">
                             {item.title}
                           </span>
                         </span>
 
-                        <span className="ml-2 shrink-0 font-mono text-[12.5px] tracking-[0.12em] text-neutral-300 uppercase transition group-hover/idx:text-[#ff4d6d]">
+                        <span className="ml-2 shrink-0 font-mono text-[11.5px] tracking-[0.1em] text-neutral-300 uppercase transition group-hover/idx:text-[#ff4d6d]">
                           {isCta
                             ? "Inquire →"
                             : isExpanded
@@ -213,11 +261,11 @@ export function EditorialViews({
       {activeTab === "services" && (
         <div className="case-study-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
           <div className="space-y-1">
-            <h2 className="font-heading text-2xl font-bold tracking-[0.08em] text-white uppercase sm:text-3xl">
+            <h2 className="font-sans text-2xl font-bold tracking-[0.02em] text-white sm:text-3xl lg:text-2xl">
               Services
             </h2>
-            <p className="font-sans text-[15px] text-neutral-300 sm:text-[16px]">
-              Select any offering to start a scoped project brief in 30 seconds.
+            <p className="font-sans text-[15px] text-neutral-300">
+              Select any offering to start a scoped project brief.
             </p>
           </div>
 
@@ -225,17 +273,17 @@ export function EditorialViews({
             {services.map((service) => (
               <li
                 key={service.id}
-                className="rounded-xl border border-white/14 bg-neutral-950/90 p-3.5 transition-colors hover:border-[#ff0f39]/45"
+                className="rounded-lg border border-white/14 bg-neutral-950/90 p-3.5 transition-colors hover:border-[#ff0f39]/45"
               >
                 <div className="flex items-start justify-between gap-2">
                   <div className="space-y-0.5">
-                    <span className="font-mono text-[13px] tracking-[0.16em] text-[#ff4d6d] uppercase">
+                    <span className="font-mono text-[11.5px] tracking-[0.14em] text-[#ff4d6d] uppercase">
                       Service {service.indexLabel}
                     </span>
-                    <h3 className="font-sans text-[17px] font-semibold text-white">
+                    <h3 className="font-sans text-[16.5px] font-semibold text-white">
                       {service.title}
                     </h3>
-                    <p className="font-mono text-[13.5px] text-neutral-300">
+                    <p className="font-mono text-[12.5px] text-neutral-300">
                       {service.tagline}
                     </p>
                   </div>
@@ -243,13 +291,13 @@ export function EditorialViews({
                   <button
                     type="button"
                     onClick={() => onOpenInquiry(service.fciService)}
-                    className="shrink-0 cursor-pointer rounded-full border border-[#ff0f39]/55 bg-[#ff0f39]/15 px-3.5 py-1.5 font-mono text-[13px] tracking-[0.1em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+                    className="shrink-0 cursor-pointer rounded-lg border border-[#ff0f39]/55 bg-[#ff0f39]/15 px-3 py-1 font-mono text-[12px] tracking-[0.1em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
                   >
                     Scope →
                   </button>
                 </div>
 
-                <p className="mt-2 font-sans text-[15.5px] leading-relaxed text-neutral-200">
+                <p className="mt-2 font-sans text-[14.5px] leading-relaxed text-neutral-200">
                   {service.description}
                 </p>
 
@@ -260,7 +308,7 @@ export function EditorialViews({
                   {service.deliverables.map((deliverable) => (
                     <li
                       key={deliverable}
-                      className="rounded border border-white/12 bg-white/[0.04] px-2.5 py-1 font-mono text-[12.5px] tracking-[0.04em] text-neutral-200"
+                      className="rounded border border-white/14 bg-white/[0.04] px-2 py-0.5 font-mono text-[11.5px] tracking-[0.03em] text-neutral-200"
                     >
                       {deliverable}
                     </li>
@@ -275,11 +323,11 @@ export function EditorialViews({
       {activeTab === "qa" && (
         <div className="case-study-scroll flex min-h-0 flex-1 flex-col gap-3 overflow-y-auto pr-1">
           <div className="space-y-1">
-            <h2 className="font-heading text-2xl font-bold tracking-[0.08em] text-white uppercase sm:text-3xl">
+            <h2 className="font-sans text-2xl font-bold tracking-[0.02em] text-white sm:text-3xl lg:text-2xl">
               Client Q&amp;A
             </h2>
-            <p className="font-sans text-[15px] text-neutral-300 sm:text-[16px]">
-              Clear answers on timeline, custom builds, hardware performance, and onboarding.
+            <p className="font-sans text-[15px] text-neutral-300">
+              Clear answers on process, custom builds, hardware performance, and onboarding.
             </p>
           </div>
 
@@ -289,7 +337,7 @@ export function EditorialViews({
               return (
                 <li
                   key={item.id}
-                  className={`rounded-xl border transition-colors ${
+                  className={`rounded-lg border transition-colors ${
                     isExpanded
                       ? "border-[#ff0f39]/50 bg-[#ff0f39]/[0.07]"
                       : "border-white/14 bg-neutral-950/90 hover:border-white/25"
@@ -304,10 +352,10 @@ export function EditorialViews({
                     className="flex w-full cursor-pointer items-center justify-between gap-3 px-4 py-3 text-left focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
                   >
                     <span className="flex items-baseline gap-2.5">
-                      <span className="shrink-0 font-mono text-[13.5px] tracking-[0.14em] text-[#ff4d6d] uppercase">
+                      <span className="shrink-0 font-mono text-[12px] tracking-[0.12em] text-[#ff4d6d] uppercase">
                         {item.indexLabel}
                       </span>
-                      <span className="font-sans text-[16.5px] font-semibold text-white">
+                      <span className="font-sans text-[15.5px] font-semibold text-white">
                         {item.question}
                       </span>
                     </span>
@@ -320,7 +368,7 @@ export function EditorialViews({
                   </button>
 
                   {isExpanded && (
-                    <div className="border-t border-white/10 px-4 py-3 font-sans text-[16px] leading-relaxed text-neutral-200">
+                    <div className="border-t border-white/10 px-4 py-3 font-sans text-[15px] leading-relaxed text-neutral-200">
                       {item.answer}
                     </div>
                   )}
@@ -333,7 +381,7 @@ export function EditorialViews({
             <button
               type="button"
               onClick={() => onOpenInquiry("Other")}
-              className="inline-flex cursor-pointer items-center gap-2 rounded-full border border-[#ff0f39]/55 bg-[#ff0f39]/15 px-4 py-2 font-mono text-[13.5px] tracking-[0.1em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+              className="inline-flex cursor-pointer items-center gap-2 rounded-lg border border-[#ff0f39]/55 bg-[#ff0f39]/15 px-4 py-2 font-mono text-[12.5px] tracking-[0.1em] text-white uppercase transition hover:border-[#ff0f39] hover:bg-[#ff0f39]/30 focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
             >
               <span>Still have a question? Send a brief</span>
               <span aria-hidden="true">→</span>

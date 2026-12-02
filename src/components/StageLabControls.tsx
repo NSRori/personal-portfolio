@@ -46,11 +46,11 @@ export function StageLabControls({
         <div>
           <p
             id={headingId}
-            className="font-mono text-[11px] tracking-[0.18em] text-[#ff4d6d] uppercase"
+            className="font-mono text-[11px] tracking-[0.16em] text-[#ff4d6d] uppercase"
           >
-            Stage Lab // Controls
+            Stage Lab Controls
           </p>
-          <p className="font-sans text-[11px] text-neutral-400">
+          <p className="font-sans text-[11.5px] text-neutral-300">
             Live GPU-budgeted atmosphere toggles
           </p>
         </div>
@@ -59,7 +59,7 @@ export function StageLabControls({
           type="button"
           onClick={onClose}
           aria-label="Close Stage Lab"
-          className="cursor-pointer rounded-full border border-white/20 px-2.5 py-0.5 font-mono text-[10px] tracking-[0.14em] text-neutral-200 uppercase transition hover:border-[#ff0f39] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
+          className="cursor-pointer rounded-md border border-white/20 px-2.5 py-0.5 font-mono text-[11px] tracking-[0.12em] text-neutral-200 uppercase transition hover:border-[#ff0f39] hover:text-white focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39]"
         >
           Close
         </button>
@@ -68,7 +68,7 @@ export function StageLabControls({
       <div className="space-y-3.5">
         {/* Rain / Ember Density */}
         <div className="space-y-1.5">
-          <span className="block font-mono text-[10px] tracking-[0.16em] text-neutral-300 uppercase">
+          <span className="block font-mono text-[11px] tracking-[0.14em] text-neutral-200 uppercase">
             Rain &amp; Ember Density
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -80,10 +80,10 @@ export function StageLabControls({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onUpdateSettings({ rainDensity: level })}
-                  className={`cursor-pointer rounded-md border py-1 font-mono text-[10px] tracking-[0.12em] uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
+                  className={`cursor-pointer rounded-md border py-1 font-mono text-[11px] tracking-[0.1em] uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
                     active
                       ? "border-[#ff0f39] bg-[#ff0f39]/22 text-white"
-                      : "border-white/15 bg-white/[0.03] text-neutral-300 hover:border-white/35 hover:text-white"
+                      : "border-white/18 bg-white/[0.03] text-neutral-200 hover:border-white/38 hover:text-white"
                   }`}
                 >
                   {level}
@@ -95,7 +95,7 @@ export function StageLabControls({
 
         {/* Rim Light Intensity */}
         <div className="space-y-1.5">
-          <span className="block font-mono text-[10px] tracking-[0.16em] text-neutral-300 uppercase">
+          <span className="block font-mono text-[11px] tracking-[0.14em] text-neutral-200 uppercase">
             Rim Glow Intensity
           </span>
           <div className="grid grid-cols-3 gap-1.5">
@@ -107,7 +107,7 @@ export function StageLabControls({
                   type="button"
                   aria-pressed={active}
                   onClick={() => onUpdateSettings({ rimIntensity: level })}
-                  className={`cursor-pointer rounded-md border py-1 font-mono text-[10px] tracking-[0.12em] uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
+                  className={`cursor-pointer rounded-md border py-1 font-mono text-[11px] tracking-[0.1em] uppercase transition focus:outline-none focus-visible:ring-2 focus-visible:ring-[#ff0f39] ${
                     active
                       ? "border-[#ff0f39] bg-[#ff0f39]/22 text-white"
                       : "border-white/15 bg-white/[0.03] text-neutral-300 hover:border-white/35 hover:text-white"

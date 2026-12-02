@@ -101,7 +101,7 @@ function CommandPaletteDialog({
             aria-hidden="true"
             className="font-mono text-xs tracking-[0.16em] text-[#ff4d6d] uppercase"
           >
-            CMD {"//"}
+            CMD
           </span>
           <input
             ref={inputRef}
@@ -139,7 +139,7 @@ function CommandPaletteDialog({
           <button
             type="button"
             onClick={onClose}
-            className="cursor-pointer rounded border border-white/15 px-2 py-0.5 font-mono text-[10px] text-neutral-400 uppercase hover:text-white"
+            className="cursor-pointer rounded border border-white/18 px-2 py-0.5 font-mono text-[11px] text-neutral-300 uppercase hover:text-white"
           >
             ESC
           </button>
@@ -166,7 +166,7 @@ function CommandPaletteDialog({
                     }`}
                   >
                     <div className="flex min-w-0 items-center gap-3">
-                      <span className="shrink-0 font-mono text-[10px] tracking-[0.14em] text-[#ff4d6d] uppercase">
+                      <span className="shrink-0 font-mono text-[11px] tracking-[0.12em] text-[#ff4d6d] uppercase">
                         {cmd.category}
                       </span>
                       <span className="truncate font-sans text-sm font-medium">
@@ -174,7 +174,7 @@ function CommandPaletteDialog({
                       </span>
                     </div>
                     {cmd.shortcut && (
-                      <span className="shrink-0 rounded border border-white/15 bg-white/[0.04] px-2 py-0.5 font-mono text-[10px] text-neutral-300">
+                      <span className="shrink-0 rounded border border-white/18 bg-white/[0.04] px-2 py-0.5 font-mono text-[11px] text-neutral-200">
                         {cmd.shortcut}
                       </span>
                     )}

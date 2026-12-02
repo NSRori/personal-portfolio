@@ -15,7 +15,7 @@ export interface MottoReelProps {
 }
 
 /**
- * Vertical slot-machine motto reel rendered in the repo's Roguepunk display font (`font-brand`).
+ * Vertical slot-machine motto reel rendered in the repo's Roguepunk display font (`font-display`).
  * Cycles the third word through `TIME`, `SPEED`, and `QUANTITY` with GPU-composited transforms,
  * pauses when `isPaused` is true, and falls back to static `QUALITY OVER QUANTITY` under reduced motion.
  */
@@ -50,7 +50,7 @@ export function MottoReel({
 
       <span
         aria-hidden="true"
-        className="inline-flex flex-wrap items-baseline gap-x-[0.38em] font-brand text-[1.1rem] leading-[1.15] tracking-[0.09em] whitespace-nowrap uppercase sm:text-xl lg:text-[clamp(1.05rem,1.45vw,1.6rem)]"
+        className="inline-flex flex-wrap items-baseline gap-x-[0.38em] font-display text-[1.1rem] leading-[1.15] tracking-[0.09em] whitespace-nowrap uppercase sm:text-xl lg:text-[clamp(1.05rem,1.45vw,1.6rem)]"
       >
         <span className="text-[#f5f1f2]/95 drop-shadow-[0_0_12px_rgba(255,255,255,0.12)]">
           QUALITY OVER

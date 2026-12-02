@@ -1,0 +1,24 @@
+# NSR | Navneet Skanda R
+
+> Full-Stack Web Engineer & B.E. CSE (Cybersecurity) undergraduate at RNSIT, Bengaluru.
+
+## Overview
+- Name: Navneet Skanda R (NSR)
+- Focus: Custom Next.js websites, TypeScript full-stack applications, UI architecture, and frontend performance/security audits.
+- Core Stack: TypeScript, JavaScript, Next.js, React, Tailwind CSS, Motion, Python, C/C++, SQL, Bash, Linux.
+
+## Featured Work
+- **NSR Spatial Stage**: Single-viewport Next.js portfolio built with shared-layout Motion transitions and a GPU-budgeted atmospheric canvas. Source: https://github.com/NSRori/personal-portfolio
+
+## Services
+1. Custom Interactive Websites & Landing Pages
+2. Full-Stack Web Applications & MVPs
+3. Frontend Polish, Performance & Security Audits
+
+## Links & Contact
+- Portfolio: https://nsrori.dev/
+- GitHub: https://github.com/NSRori
+- LinkedIn: https://www.linkedin.com/in/navneet-skanda-r-25339b409
+- Email: navneetskandar_pro@proton.me
+- Privacy Policy: https://nsrori.dev/privacy
+- Terms of Service: https://nsrori.dev/terms

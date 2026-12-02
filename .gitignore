@@ -6,5 +6,26 @@ next-env.d.ts
 *.tsbuildinfo
 .DS_Store
 .env*
+!.env.example
 Keys.txt
 keys.txt
+
+# Local design, 3D avatar, and scratch assets (keep on disk, omit from GitHub/Vercel)
+/Avatar/
+/Avatar*.png
+/Avatar-svg.svg
+*.rnote
+*.glb
+*.zip
+/neuromax-cool-futuristic-gaming-font/
+/roguepunk-font/
+/sd-dystopian-font/
+src/app/fonts/Neuromax.otf
+src/app/fonts/SdDystopian.otf
+/Exp/
+/Red and Black gradient/
+/gradient template/
+
+# Internal planning, spec, audit, and checklist markdown docs (keep README.md tracked)
+*.md
+!README.md
